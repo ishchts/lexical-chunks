@@ -1,11 +1,11 @@
 import type { Rating } from '../shared/training.js'
 
 const DAY_MS = 86_400_000
-const TEN_MINUTES_MS = 600_000
+const AGAIN_DELAY_MS = 10_000
 
 export function scheduleReview(previousIntervalMs: number, rating: Rating, now: number) {
   if (rating === 'again') {
-    return { intervalMs: 0, nextReviewAt: now + TEN_MINUTES_MS }
+    return { intervalMs: 0, nextReviewAt: now + AGAIN_DELAY_MS }
   }
 
   const intervals = {

@@ -62,6 +62,19 @@ export function buildApp(db: Database, clock = Date.now) {
     })
   })
 
+  app.get('/api/training/export', (_request, reply) => {
+    reply.header('Cache-Control', 'no-store')
+    reply.header('Content-Disposition', 'attachment; filename="lexical-chunks.json"')
+    return db.select().from(chunks).orderBy(asc(chunks.id)).all()
+  })
+
+  app.get('/api/training/practice', (_request, reply) => {
+    reply.header('Cache-Control', 'no-store')
+    return db.select({ card: chunks }).from(chunks)
+      .innerJoin(progress, eq(progress.chunkId, chunks.id))
+      .orderBy(asc(chunks.id)).all().map(({ card }) => card)
+  })
+
   app.post<{ Body: { chunkId: string; rating: Rating }; Querystring: DayQuery }>('/api/training/reviews', {
     schema: {
       querystring: dayQuerySchema,

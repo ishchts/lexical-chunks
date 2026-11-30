@@ -20,7 +20,7 @@ describe('training progress', () => {
 
 describe('review delay labels', () => {
   it('preserves mixed units and fractional seconds', () => {
-    expect(formatReviewDelay(600_000)).toBe('10 мин')
+    expect(formatReviewDelay(10_000)).toBe('10 с')
     expect(formatReviewDelay(648_000_000)).toBe('7 д 12 ч')
     expect(formatReviewDelay(1_500)).toBe('1 с 500 мс')
   })

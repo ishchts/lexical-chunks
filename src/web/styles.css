@@ -32,6 +32,7 @@
 
 @layer components {
   .primary,
+  .secondary,
   .rating {
     @apply min-h-11 cursor-pointer rounded-lg px-4 py-2 font-medium transition-colors
       disabled:cursor-default motion-reduce:transition-none;
@@ -39,6 +40,10 @@
 
   .primary {
     @apply bg-green-900 text-white enabled:hover:bg-green-800 disabled:opacity-60;
+  }
+
+  .secondary {
+    @apply border border-stone-300 bg-white text-stone-800 hover:bg-stone-100;
   }
 
   [data-tone="stone"] {

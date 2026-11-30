@@ -4,10 +4,10 @@ import { scheduleReview } from '../src/server/schedule.js'
 const now = Date.UTC(2026, 0, 1)
 
 describe('scheduleReview', () => {
-  it('resets the interval and schedules Again in 10 minutes', () => {
+  it('resets the interval and schedules Again in 10 seconds', () => {
     expect(scheduleReview(345_600_000, 'again', now)).toEqual({
       intervalMs: 0,
-      nextReviewAt: Date.UTC(2026, 0, 1, 0, 10),
+      nextReviewAt: Date.UTC(2026, 0, 1, 0, 0, 10),
     })
   })
 
@@ -43,9 +43,9 @@ describe('scheduleReview', () => {
   it('uses the initial interval for Good or Easy after Again', () => {
     const reset = scheduleReview(648_000_000, 'again', now)
     expect(scheduleReview(reset.intervalMs, 'good', reset.nextReviewAt).nextReviewAt)
-      .toBe(Date.UTC(2026, 0, 2, 0, 10))
+      .toBe(Date.UTC(2026, 0, 2, 0, 0, 10))
     expect(scheduleReview(reset.intervalMs, 'easy', reset.nextReviewAt).nextReviewAt)
-      .toBe(Date.UTC(2026, 0, 4, 0, 10))
+      .toBe(Date.UTC(2026, 0, 4, 0, 0, 10))
   })
 
   it('rounds a fractional interval to the nearest millisecond', () => {

@@ -68,6 +68,39 @@ afterEach(async () => {
 })
 
 describe('training API', () => {
+  it('downloads all cards in the content format, including cards scheduled for later', async () => {
+    importCards(second, first)
+    await review(first.id, 'again')
+    const before = (await next()).json()
+    expect(before.queueIds).toEqual([second.id])
+
+    const response = await app.inject({ method: 'GET', url: '/api/training/export' })
+    expect(response.statusCode).toBe(200)
+    expect(response.headers['content-disposition']).toBe('attachment; filename="lexical-chunks.json"')
+    expect(response.headers['content-type']).toMatch(/^application\/json/)
+    expect(response.json()).toEqual([first, second])
+    expect((await next()).json()).toEqual(before)
+  })
+
+  it('lists only previously reviewed cards for extra practice without changing training state', async () => {
+    importCards(first, second)
+    const getPractice = () => app.inject({ method: 'GET', url: '/api/training/practice' })
+    expect((await getPractice()).json()).toEqual([])
+
+    const dayStart = now
+    await review(first.id, 'again', dayStart)
+    const before = (await next(dayStart)).json()
+    const practice = await getPractice()
+    expect(practice.statusCode).toBe(200)
+    expect(practice.json()).toEqual([first])
+    expect((await next(dayStart)).json()).toEqual(before)
+
+    now += 10_000
+    expect((await next(dayStart)).json().card.id).toBe(first.id)
+    expect((await getPractice()).json()).toEqual([first])
+    expect((await next(dayStart)).json().stats.reviewedTodayCount).toBe(1)
+  })
+
   it('returns an empty queue when there is no content', async () => {
     const response = await next()
     expect(response.statusCode).toBe(200)
@@ -96,7 +129,7 @@ describe('training API', () => {
     await review(second.id, 'good')
     expect((await next()).json()).toMatchObject({
       card: null,
-      nextReviewAt: Date.UTC(2026, 0, 1, 0, 10),
+      nextReviewAt: Date.UTC(2026, 0, 1, 0, 0, 10),
     })
   })
 
@@ -105,7 +138,7 @@ describe('training API', () => {
     await review(second.id, 'again')
     expect((await next()).json().card).toMatchObject(first)
 
-    now = Date.UTC(2026, 0, 1, 0, 10)
+    now = Date.UTC(2026, 0, 1, 0, 0, 10)
     expect((await next()).json().card).toMatchObject(second)
   })
 
@@ -138,7 +171,7 @@ describe('training API', () => {
   it('previews the actual delays for new cards and scheduled repeats', async () => {
     importCards(first)
     expect((await next()).json().card.reviewDelaysMs).toEqual({
-      again: 600_000,
+      again: 10_000,
       hard: 86_400_000,
       good: 86_400_000,
       easy: 259_200_000,
@@ -147,7 +180,7 @@ describe('training API', () => {
     await review(first.id, 'easy')
     now = Date.UTC(2026, 0, 4)
     expect((await next()).json().card.reviewDelaysMs).toEqual({
-      again: 600_000,
+      again: 10_000,
       hard: 86_400_000,
       good: 518_400_000,
       easy: 648_000_000,
@@ -166,7 +199,7 @@ describe('training API', () => {
       totalCount: 2, newCount: 1, dueCount: 0, reviewedTodayCount: 1,
     })
 
-    now += 600_000
+    now += 10_000
     expect((await next(dayStart)).json()).toMatchObject({
       queueIds: [first.id, second.id],
       stats: { totalCount: 2, newCount: 1, dueCount: 1, reviewedTodayCount: 1 },
