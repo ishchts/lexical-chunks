@@ -9,6 +9,7 @@ export type Chunk = {
 }
 
 export type TrainingStats = {
+  totalCount: number
   newCount: number
   dueCount: number
   reviewedTodayCount: number

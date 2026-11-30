@@ -3,17 +3,18 @@ import { ratings, type Rating, type TrainingSnapshot, type TrainingState } from 
 import { formatReviewDelay } from './format-review-delay.js'
 import { createSession, recordReview } from './training-session.js'
 
-const ratingLabels: Record<Rating, string> = {
-  again: 'Не помню',
-  hard: 'Сложно',
-  good: 'Помню',
-  easy: 'Легко',
-}
+const ratingStyles = {
+  again: { label: 'Не помню', tone: 'red' },
+  hard: { label: 'Сложно', tone: 'amber' },
+  good: { label: 'Помню', tone: 'green' },
+  easy: { label: 'Легко', tone: 'blue' },
+} as const
 
 const statLabels = [
-  ['newCount', 'Новые'],
-  ['dueCount', 'На повторение'],
-  ['reviewedTodayCount', 'Пройдено сегодня'],
+  ['totalCount', 'Всего выражений', 'stone'],
+  ['newCount', 'Новые', 'blue'],
+  ['dueCount', 'На повторение', 'amber'],
+  ['reviewedTodayCount', 'Пройдено сегодня', 'green'],
 ] as const
 
 const reviewDate = new Intl.DateTimeFormat('ru', {
@@ -113,10 +114,11 @@ export function App() {
       </h1>
       {training && (
         <div className="mb-5">
-          <dl className="grid grid-cols-3 gap-2 border-b border-stone-200 pb-4 sm:gap-6">
-            {statLabels.map(([key, label]) => (
-              <div key={key} className="flex flex-col justify-between gap-1">
-                <dt className="text-xs text-stone-700 sm:text-sm">{label}</dt>
+          <dl className="grid grid-cols-2 gap-2 border-b border-stone-200 pb-4 sm:grid-cols-4 sm:gap-6">
+            {statLabels.map(([key, label, tone]) => (
+              <div key={key} data-tone={tone}
+                   className="training-stat flex min-w-0 flex-col justify-between gap-1 rounded-lg px-2 py-2.5 sm:px-3">
+                <dt className="text-xs break-words sm:text-sm">{label}</dt>
                 <dd className="text-2xl leading-none font-semibold tabular-nums">
                   {training.stats[key]}
                 </dd>
@@ -161,9 +163,10 @@ export function App() {
                      role="group" aria-labelledby="rating-question" aria-describedby="rating-help">
                   {ratings.map((rating) => (
                     <div className="min-w-0 text-center" key={rating}>
-                      <button className="rating w-full" type="button" disabled={busy}
+                      <button className="rating w-full" data-tone={ratingStyles[rating].tone}
+                              type="button" disabled={busy}
                               aria-describedby={`rating-delay-${rating}`} onClick={() => void rate(rating)}>
-                        {ratingLabels[rating]}
+                        {ratingStyles[rating].label}
                       </button>
                       <p id={`rating-delay-${rating}`} className="mt-1 text-xs text-stone-700">
                         {formatReviewDelay(card.reviewDelaysMs[rating])}

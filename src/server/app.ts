@@ -19,6 +19,7 @@ function getTrainingState(
   db: Pick<Database, 'select'>, now: number, dayStart = new Date(now).setHours(0, 0, 0, 0),
 ): TrainingState {
   const stats = db.select({
+    totalCount: count(chunks.id),
     newCount: count(sql`case when ${progress.chunkId} is null then 1 end`),
     dueCount: count(sql`case when ${progress.nextReviewAt} <= ${now} then 1 end`),
     reviewedTodayCount: count(sql`case when ${progress.lastReviewedAt} between ${dayStart} and ${now} then 1 end`),

@@ -1,0 +1,173 @@
+[
+  {
+    "id": "i-usually",
+    "ru": "Я обычно…",
+    "en": "I usually…",
+    "examples": [
+      "I usually work from home.",
+      "I usually go to the gym after work."
+    ]
+  },
+  {
+    "id": "id-like-to",
+    "ru": "Я хотел бы…",
+    "en": "I'd like to…",
+    "examples": [
+      "I'd like to find a new job.",
+      "I'd like to order some food."
+    ]
+  },
+  {
+    "id": "im-going-to",
+    "ru": "Я собираюсь…",
+    "en": "I'm going to…",
+    "examples": [
+      "I'm going to meet my friends.",
+      "I'm going to study English tonight."
+    ]
+  },
+  {
+    "id": "im-trying-to",
+    "ru": "Я пытаюсь…",
+    "en": "I'm trying to…",
+    "examples": [
+      "I'm trying to improve my English.",
+      "I'm trying to solve this problem."
+    ]
+  },
+  {
+    "id": "i-need-to",
+    "ru": "Мне нужно…",
+    "en": "I need to…",
+    "examples": [
+      "I need to buy some food.",
+      "I need to prepare for an interview."
+    ]
+  },
+  {
+    "id": "i-dont-have-time-to",
+    "ru": "У меня нет времени…",
+    "en": "I don't have time to…",
+    "examples": [
+      "I don't have time to cook.",
+      "I don't have time to go shopping."
+    ]
+  },
+  {
+    "id": "im-looking-for",
+    "ru": "Я ищу…",
+    "en": "I'm looking for…",
+    "examples": [
+      "I'm looking for a new job.",
+      "I'm looking for a place to stay."
+    ]
+  },
+  {
+    "id": "i-find-it-difficult-to",
+    "ru": "Мне сложно…",
+    "en": "I find it difficult to…",
+    "examples": [
+      "I find it difficult to speak English.",
+      "I find it difficult to wake up early."
+    ]
+  },
+  {
+    "id": "im-not-sure-if",
+    "ru": "Я не уверен, что…",
+    "en": "I'm not sure if…",
+    "examples": [
+      "I'm not sure if I have enough time.",
+      "I'm not sure if it's a good idea."
+    ]
+  },
+  {
+    "id": "im-planning-to",
+    "ru": "Я планирую…",
+    "en": "I'm planning to…",
+    "examples": [
+      "I'm planning to visit my parents.",
+      "I'm planning to update my CV."
+    ]
+  },
+  {
+    "id": "i-dont-feel-like",
+    "ru": "Мне не хочется…",
+    "en": "I don't feel like…",
+    "examples": [
+      "I don't feel like cooking today.",
+      "I don't feel like going out."
+    ]
+  },
+  {
+    "id": "i-prefer-to",
+    "ru": "Я предпочитаю…",
+    "en": "I prefer to…",
+    "examples": [
+      "I prefer to work from home.",
+      "I prefer to travel alone."
+    ]
+  },
+  {
+    "id": "i-have-to",
+    "ru": "Мне приходится / Мне нужно…",
+    "en": "I have to…",
+    "examples": [
+      "I have to wake up early tomorrow.",
+      "I have to finish this task today."
+    ]
+  },
+  {
+    "id": "i-didnt-have-a-chance-to",
+    "ru": "У меня не было возможности…",
+    "en": "I didn't have a chance to…",
+    "examples": [
+      "I didn't have a chance to call you.",
+      "I didn't have a chance to visit the city."
+    ]
+  },
+  {
+    "id": "im-used-to",
+    "ru": "Я привык к…",
+    "en": "I'm used to…",
+    "examples": [
+      "I'm used to working remotely.",
+      "I'm used to hot weather."
+    ]
+  },
+  {
+    "id": "i-used-to",
+    "ru": "Раньше я…",
+    "en": "I used to…",
+    "examples": [
+      "I used to work in an office.",
+      "I used to go to the gym every day."
+    ]
+  },
+  {
+    "id": "the-main-reason-is-that",
+    "ru": "Основная причина в том, что…",
+    "en": "The main reason is that…",
+    "examples": [
+      "The main reason is that I want to grow.",
+      "The main reason is that I don't have enough time."
+    ]
+  },
+  {
+    "id": "id-rather",
+    "ru": "Я бы предпочёл…",
+    "en": "I'd rather…",
+    "examples": [
+      "I'd rather stay at home.",
+      "I'd rather pay by card."
+    ]
+  },
+  {
+    "id": "i-dont-mind",
+    "ru": "Я не против…",
+    "en": "I don't mind…",
+    "examples": [
+      "I don't mind waiting.",
+      "I don't mind working in a team."
+    ]
+  }
+]

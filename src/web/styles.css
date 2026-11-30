@@ -14,7 +14,7 @@
   }
 
   progress {
-    @apply accent-green-800;
+    @apply appearance-none overflow-hidden rounded-full bg-stone-200;
   }
 
   progress::-webkit-progress-bar {
@@ -22,7 +22,11 @@
   }
 
   progress::-webkit-progress-value {
-    @apply rounded-full bg-green-800;
+    @apply rounded-full bg-green-700;
+  }
+
+  progress::-moz-progress-bar {
+    @apply rounded-full bg-green-700;
   }
 }
 
@@ -30,14 +34,75 @@
   .primary,
   .rating {
     @apply min-h-11 cursor-pointer rounded-lg px-4 py-2 font-medium transition-colors
-      disabled:cursor-default disabled:opacity-60 motion-reduce:transition-none;
+      disabled:cursor-default motion-reduce:transition-none;
   }
 
   .primary {
-    @apply bg-green-900 text-white enabled:hover:bg-green-800;
+    @apply bg-green-900 text-white enabled:hover:bg-green-800 disabled:opacity-60;
+  }
+
+  [data-tone="stone"] {
+    --tone-50: var(--color-stone-50);
+    --tone-800: var(--color-stone-800);
+  }
+
+  [data-tone="blue"] {
+    --tone-50: var(--color-blue-50);
+    --tone-100: var(--color-blue-100);
+    --tone-200: var(--color-blue-200);
+    --tone-700: var(--color-blue-700);
+    --tone-800: var(--color-blue-800);
+  }
+
+  [data-tone="amber"] {
+    --tone-50: var(--color-amber-50);
+    --tone-100: var(--color-amber-100);
+    --tone-200: var(--color-amber-200);
+    --tone-700: var(--color-amber-700);
+    --tone-800: var(--color-amber-800);
+  }
+
+  [data-tone="green"] {
+    --tone-50: var(--color-green-50);
+    --tone-100: var(--color-green-100);
+    --tone-200: var(--color-green-200);
+    --tone-700: var(--color-green-700);
+    --tone-800: var(--color-green-800);
+  }
+
+  [data-tone="red"] {
+    --tone-50: var(--color-red-50);
+    --tone-100: var(--color-red-100);
+    --tone-200: var(--color-red-200);
+    --tone-700: var(--color-red-700);
+    --tone-800: var(--color-red-800);
+  }
+
+  .training-stat,
+  .rating {
+    background-color: var(--tone-50);
+    color: var(--tone-800);
   }
 
   .rating {
-    @apply border border-stone-300 bg-white enabled:hover:border-green-700 enabled:hover:bg-green-50;
+    border: 1px solid var(--tone-700);
+  }
+
+  .rating:enabled:hover,
+  .rating:enabled:active {
+    background-color: var(--tone-100);
+  }
+
+  .rating:enabled:active {
+    box-shadow: inset 0 0 0 1px var(--tone-700);
+  }
+
+  .rating:focus-visible {
+    outline-color: var(--tone-700);
+  }
+
+  .rating:disabled {
+    border-color: var(--tone-200);
+    color: var(--tone-700);
   }
 }

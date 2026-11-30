@@ -71,7 +71,11 @@ describe('training API', () => {
   it('returns an empty queue when there is no content', async () => {
     const response = await next()
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toMatchObject({ card: null, nextReviewAt: null })
+    expect(response.json()).toMatchObject({
+      card: null,
+      nextReviewAt: null,
+      stats: { totalCount: 0, newCount: 0, dueCount: 0, reviewedTodayCount: 0 },
+    })
   })
 
   it('returns the next new card with its translation and examples', async () => {
@@ -151,26 +155,29 @@ describe('training API', () => {
     expect((await review(first.id, 'easy')).json().nextReviewAt).toBe(Date.UTC(2026, 0, 11, 12))
   })
 
-  it('returns the queue IDs and updates all three statistics as cards are rated', async () => {
+  it('returns the queue IDs and keeps the total independent of review status', async () => {
     importCards(first, second)
     const dayStart = now
     expect((await next(dayStart)).json()).toMatchObject({
       queueIds: [first.id, second.id],
-      stats: { newCount: 2, dueCount: 0, reviewedTodayCount: 0 },
+      stats: { totalCount: 2, newCount: 2, dueCount: 0, reviewedTodayCount: 0 },
     })
     expect((await review(first.id, 'again', dayStart)).json().stats).toEqual({
-      newCount: 1, dueCount: 0, reviewedTodayCount: 1,
+      totalCount: 2, newCount: 1, dueCount: 0, reviewedTodayCount: 1,
     })
 
     now += 600_000
     expect((await next(dayStart)).json()).toMatchObject({
       queueIds: [first.id, second.id],
-      stats: { newCount: 1, dueCount: 1, reviewedTodayCount: 1 },
+      stats: { totalCount: 2, newCount: 1, dueCount: 1, reviewedTodayCount: 1 },
     })
     expect((await review(first.id, 'good', dayStart)).json().stats).toEqual({
-      newCount: 1, dueCount: 0, reviewedTodayCount: 1,
+      totalCount: 2, newCount: 1, dueCount: 0, reviewedTodayCount: 1,
     })
-    expect((await review(second.id, 'good', dayStart)).json().stats.reviewedTodayCount).toBe(2)
+    expect((await review(second.id, 'good', dayStart)).json()).toMatchObject({
+      card: null,
+      stats: { totalCount: 2, newCount: 0, dueCount: 0, reviewedTodayCount: 2 },
+    })
   })
 
   it('uses the browser day boundary and persists the count across a restart', async () => {
