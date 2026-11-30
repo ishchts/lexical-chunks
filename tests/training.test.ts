@@ -1,6 +1,9 @@
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import Sqlite from 'better-sqlite3'
+import { drizzle } from 'drizzle-orm/better-sqlite3'
+import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import type { FastifyInstance } from 'fastify'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { buildApp } from '../src/server/app.js'
@@ -37,14 +40,16 @@ function importCards(...cards: Chunk[]) {
   importContent(db, contentDirectory)
 }
 
-function next() {
-  return app.inject({ method: 'GET', url: '/api/training/next' })
+function next(dayStart?: number) {
+  const query = dayStart === undefined ? '' : `?dayStart=${dayStart}`
+  return app.inject({ method: 'GET', url: `/api/training/next${query}` })
 }
 
-function review(chunkId: string, rating: Rating) {
+function review(chunkId: string, rating: Rating, dayStart?: number) {
+  const query = dayStart === undefined ? '' : `?dayStart=${dayStart}`
   return app.inject({
     method: 'POST',
-    url: '/api/training/reviews',
+    url: `/api/training/reviews${query}`,
     payload: { chunkId, rating },
   })
 }
@@ -66,7 +71,7 @@ describe('training API', () => {
   it('returns an empty queue when there is no content', async () => {
     const response = await next()
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toEqual({ card: null, nextReviewAt: null })
+    expect(response.json()).toMatchObject({ card: null, nextReviewAt: null })
   })
 
   it('returns the next new card with its translation and examples', async () => {
@@ -74,7 +79,7 @@ describe('training API', () => {
 
     const response = await next()
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toEqual({ card: first, nextReviewAt: null })
+    expect(response.json()).toMatchObject({ card: first, nextReviewAt: null })
   })
 
   it('saves a grade, advances to the next card, and reports the first future review', async () => {
@@ -82,10 +87,10 @@ describe('training API', () => {
 
     const response = await review(first.id, 'again')
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toEqual({ card: second, nextReviewAt: null })
+    expect(response.json()).toMatchObject({ card: second, nextReviewAt: null })
 
     await review(second.id, 'good')
-    expect((await next()).json()).toEqual({
+    expect((await next()).json()).toMatchObject({
       card: null,
       nextReviewAt: Date.UTC(2026, 0, 1, 0, 10),
     })
@@ -94,10 +99,10 @@ describe('training API', () => {
   it('puts a due card ahead of a new card even when the new ID sorts first', async () => {
     importCards(first, second)
     await review(second.id, 'again')
-    expect((await next()).json().card).toEqual(first)
+    expect((await next()).json().card).toMatchObject(first)
 
     now = Date.UTC(2026, 0, 1, 0, 10)
-    expect((await next()).json().card).toEqual(second)
+    expect((await next()).json().card).toMatchObject(second)
   })
 
   it('rejects a duplicate review with 409 and retains the original schedule', async () => {
@@ -120,9 +125,101 @@ describe('training API', () => {
     await app.close()
     start()
 
-    expect((await next()).json()).toEqual({ card: null, nextReviewAt: Date.UTC(2026, 0, 2) })
+    expect((await next()).json()).toMatchObject({ card: null, nextReviewAt: Date.UTC(2026, 0, 2) })
     now = Date.UTC(2026, 0, 2)
-    expect((await next()).json().card).toEqual(corrected)
+    expect((await next()).json().card).toMatchObject(corrected)
     expect((await review(first.id, 'good')).json().nextReviewAt).toBe(Date.UTC(2026, 0, 4))
+  })
+
+  it('previews the actual delays for new cards and scheduled repeats', async () => {
+    importCards(first)
+    expect((await next()).json().card.reviewDelaysMs).toEqual({
+      again: 600_000,
+      hard: 86_400_000,
+      good: 86_400_000,
+      easy: 259_200_000,
+    })
+
+    await review(first.id, 'easy')
+    now = Date.UTC(2026, 0, 4)
+    expect((await next()).json().card.reviewDelaysMs).toEqual({
+      again: 600_000,
+      hard: 86_400_000,
+      good: 518_400_000,
+      easy: 648_000_000,
+    })
+    expect((await review(first.id, 'easy')).json().nextReviewAt).toBe(Date.UTC(2026, 0, 11, 12))
+  })
+
+  it('returns the queue IDs and updates all three statistics as cards are rated', async () => {
+    importCards(first, second)
+    const dayStart = now
+    expect((await next(dayStart)).json()).toMatchObject({
+      queueIds: [first.id, second.id],
+      stats: { newCount: 2, dueCount: 0, reviewedTodayCount: 0 },
+    })
+    expect((await review(first.id, 'again', dayStart)).json().stats).toEqual({
+      newCount: 1, dueCount: 0, reviewedTodayCount: 1,
+    })
+
+    now += 600_000
+    expect((await next(dayStart)).json()).toMatchObject({
+      queueIds: [first.id, second.id],
+      stats: { newCount: 1, dueCount: 1, reviewedTodayCount: 1 },
+    })
+    expect((await review(first.id, 'good', dayStart)).json().stats).toEqual({
+      newCount: 1, dueCount: 0, reviewedTodayCount: 1,
+    })
+    expect((await review(second.id, 'good', dayStart)).json().stats.reviewedTodayCount).toBe(2)
+  })
+
+  it('uses the browser day boundary and persists the count across a restart', async () => {
+    importCards(first, second)
+    const midnightInMoscow = Date.UTC(2026, 0, 1, 21)
+    now = midnightInMoscow - 1
+    await review(first.id, 'good', Date.UTC(2025, 11, 31, 21))
+    now = midnightInMoscow
+    expect((await next(midnightInMoscow)).json().stats.reviewedTodayCount).toBe(0)
+    await review(second.id, 'good', midnightInMoscow)
+
+    await app.close()
+    start()
+    expect((await next(midnightInMoscow)).json().stats.reviewedTodayCount).toBe(1)
+  })
+
+  it('counts reviews made earlier today before the statistics migration', async () => {
+    const migrations = new URL('../drizzle/', import.meta.url)
+    const legacyMigrations = join(directory, 'legacy-migrations')
+    mkdirSync(join(legacyMigrations, 'meta'), { recursive: true })
+    const journal = JSON.parse(readFileSync(new URL('meta/_journal.json', migrations), 'utf8'))
+    journal.entries = journal.entries.slice(0, 1)
+    writeFileSync(join(legacyMigrations, 'meta', '_journal.json'), JSON.stringify(journal))
+    copyFileSync(new URL('0000_initial.sql', migrations), join(legacyMigrations, '0000_initial.sql'))
+
+    const legacyFile = join(directory, 'legacy.sqlite')
+    const legacyDb = new Sqlite(legacyFile)
+    try {
+      migrate(drizzle(legacyDb), { migrationsFolder: legacyMigrations })
+      const insertCard = legacyDb.prepare('INSERT INTO chunks (id, ru, en, examples) VALUES (?, ?, ?, ?)')
+      for (const { id, ru, en, examples } of [first, second]) {
+        insertCard.run(id, ru, en, JSON.stringify(examples))
+      }
+      const insertProgress = legacyDb.prepare(
+        'INSERT INTO progress (chunk_id, interval_ms, next_review_at) VALUES (?, ?, ?)',
+      )
+      insertProgress.run(first.id, 0, Date.UTC(2026, 0, 1, 0, 10))
+      insertProgress.run(second.id, 86_400_000, Date.UTC(2026, 0, 2))
+    } finally {
+      legacyDb.close()
+    }
+
+    await app.close()
+    const dayStart = now
+    now = Date.UTC(2026, 0, 1, 0, 5)
+    app = buildApp(openDatabase(legacyFile), () => now)
+    expect((await next(dayStart)).json()).toMatchObject({
+      nextReviewAt: Date.UTC(2026, 0, 1, 0, 10),
+      stats: { newCount: 0, dueCount: 0, reviewedTodayCount: 2 },
+    })
   })
 })

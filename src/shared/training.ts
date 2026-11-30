@@ -8,6 +8,15 @@ export type Chunk = {
   examples: string[]
 }
 
-export type TrainingState =
-  | { card: Chunk; nextReviewAt: null }
+export type TrainingStats = {
+  newCount: number
+  dueCount: number
+  reviewedTodayCount: number
+}
+
+export type TrainingState = { stats: TrainingStats } & (
+  | { card: Chunk & { reviewDelaysMs: Record<Rating, number> }; nextReviewAt: null }
   | { card: null; nextReviewAt: number | null }
+)
+
+export type TrainingSnapshot = TrainingState & { queueIds: string[] }

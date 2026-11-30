@@ -1,37 +1,57 @@
 import { useEffect, useRef, useState } from 'react'
-import { ratings, type Rating, type TrainingState } from '../shared/training.js'
+import { ratings, type Rating, type TrainingSnapshot, type TrainingState } from '../shared/training.js'
+import { formatReviewDelay } from './format-review-delay.js'
+import { createSession, recordReview } from './training-session.js'
 
 const ratingLabels: Record<Rating, string> = {
-  again: 'Again',
-  hard: 'Hard',
-  good: 'Good',
-  easy: 'Easy',
+  again: 'Не помню',
+  hard: 'Сложно',
+  good: 'Помню',
+  easy: 'Легко',
 }
+
+const statLabels = [
+  ['newCount', 'Новые'],
+  ['dueCount', 'На повторение'],
+  ['reviewedTodayCount', 'Пройдено сегодня'],
+] as const
 
 const reviewDate = new Intl.DateTimeFormat('ru', {
   dateStyle: 'medium',
   timeStyle: 'short',
 })
 
-async function fetchNext(signal?: AbortSignal): Promise<TrainingState> {
-  const response = await fetch('/api/training/next', { signal })
+function trainingUrl(path: 'next' | 'reviews'): string {
+  const dayStart = new Date().setHours(0, 0, 0, 0)
+  return `/api/training/${path}?dayStart=${dayStart}`
+}
+
+async function fetchNext(signal?: AbortSignal): Promise<TrainingSnapshot> {
+  const response = await fetch(trainingUrl('next'), { signal })
   if (!response.ok) throw new Error('Failed to load next card')
   return response.json()
 }
 
 export function App() {
   const [training, setTraining] = useState<TrainingState>()
+  const [session, setSession] = useState(() => createSession([]))
   const [revealed, setRevealed] = useState(false)
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
   const promptRef = useRef<HTMLHeadingElement>(null)
   const answerRef = useRef<HTMLHeadingElement>(null)
   const card = training?.card
+  const total = session.initialIds.size
+  const completed = session.reviewedIds.size
 
   useEffect(() => {
     const controller = new AbortController()
     fetchNext(controller.signal)
-      .then(setTraining)
+      .then((snapshot) => {
+        if (controller.signal.aborted) return
+        setTraining(snapshot)
+        setSession(createSession(snapshot.queueIds))
+      })
       .catch(() => {
         if (!controller.signal.aborted) setError('Не удалось загрузить карточку.')
       })
@@ -50,7 +70,9 @@ export function App() {
     setBusy(true)
     setError('')
     try {
-      setTraining(await fetchNext())
+      const snapshot = await fetchNext()
+      setTraining(snapshot)
+      setSession((current) => current.initialIds.size ? current : createSession(snapshot.queueIds))
       setRevealed(false)
     } catch {
       setError('Не удалось обновить очередь.')
@@ -64,16 +86,18 @@ export function App() {
     setBusy(true)
     setError('')
     try {
-      const response = await fetch('/api/training/reviews', {
+      const response = await fetch(trainingUrl('reviews'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ chunkId: card.id, rating }),
       })
-      if (!response.ok && response.status !== 409) {
-        throw new Error('Failed to save review')
+      if (response.status === 409) {
+        setTraining(await fetchNext())
+      } else {
+        if (!response.ok) throw new Error('Failed to save review')
+        setTraining(await response.json())
+        setSession((current) => recordReview(current, card.id))
       }
-      const next = response.status === 409 ? await fetchNext() : await response.json()
-      setTraining(next)
       setRevealed(false)
     } catch {
       setError('Не удалось завершить оценку. Попробуйте ещё раз.')
@@ -87,6 +111,26 @@ export function App() {
       <h1 className="mb-6 text-lg font-semibold tracking-tight sm:mb-8" lang="en">
         Lexical Chunks
       </h1>
+      {training && (
+        <div className="mb-5">
+          <dl className="grid grid-cols-3 gap-2 border-b border-stone-200 pb-4 sm:gap-6">
+            {statLabels.map(([key, label]) => (
+              <div key={key} className="flex flex-col justify-between gap-1">
+                <dt className="text-xs text-stone-700 sm:text-sm">{label}</dt>
+                <dd className="text-2xl leading-none font-semibold tabular-nums">
+                  {training.stats[key]}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-4 flex items-baseline justify-between gap-2 text-sm">
+            <span id="training-progress">Прогресс тренировки</span>
+            <span className="text-stone-700 tabular-nums">{completed} из {total}</span>
+          </div>
+          <progress className="mt-2 block h-1.5 w-full" max={total || 1} value={completed}
+                    aria-labelledby="training-progress" aria-valuetext={`${completed} из ${total}`} />
+        </div>
+      )}
       <section
         className="rounded-2xl border border-stone-200 bg-white px-5 py-7 shadow-sm sm:p-10"
         aria-label="Карточка тренировки"
@@ -107,13 +151,24 @@ export function App() {
                 <ul className="mt-3 space-y-2 text-stone-700" lang="en">
                   {card.examples.map((example, index) => <li key={index}>{example}</li>)}
                 </ul>
-                <div className="mt-7 grid grid-cols-2 gap-2 sm:grid-cols-4"
-                     role="group" aria-label="Оценка ответа">
+                <p id="rating-question" className="mt-7 font-medium">
+                  Насколько хорошо вы вспомнили выражение?
+                </p>
+                <p id="rating-help" className="mt-1 text-sm text-stone-600">
+                  От вашей оценки зависит время следующего повторения
+                </p>
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4"
+                     role="group" aria-labelledby="rating-question" aria-describedby="rating-help">
                   {ratings.map((rating) => (
-                    <button className="rating" type="button" key={rating} lang="en"
-                            disabled={busy} onClick={() => void rate(rating)}>
-                      {ratingLabels[rating]}
-                    </button>
+                    <div className="min-w-0 text-center" key={rating}>
+                      <button className="rating w-full" type="button" disabled={busy}
+                              aria-describedby={`rating-delay-${rating}`} onClick={() => void rate(rating)}>
+                        {ratingLabels[rating]}
+                      </button>
+                      <p id={`rating-delay-${rating}`} className="mt-1 text-xs text-stone-700">
+                        {formatReviewDelay(card.reviewDelaysMs[rating])}
+                      </p>
+                    </div>
                   ))}
                 </div>
                 {busy && <p className="mt-3 text-sm text-stone-600" role="status">Сохраняем…</p>}

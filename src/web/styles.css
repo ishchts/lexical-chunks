@@ -12,6 +12,18 @@
   [tabindex="-1"]:focus {
     outline: none;
   }
+
+  progress {
+    @apply accent-green-800;
+  }
+
+  progress::-webkit-progress-bar {
+    @apply rounded-full bg-stone-200;
+  }
+
+  progress::-webkit-progress-value {
+    @apply rounded-full bg-green-800;
+  }
 }
 
 @layer components {
