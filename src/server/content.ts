@@ -1,9 +1,12 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { notInArray } from 'drizzle-orm'
+import { fileURLToPath } from 'node:url'
+import { notInArray, sql } from 'drizzle-orm'
 import type { Chunk } from '../shared/training.js'
 import type { Database } from './database.js'
 import { chunks } from './schema.js'
+
+export const bundledContent = fileURLToPath(new URL('../../content/', import.meta.url))
 
 function isNonBlank(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0
@@ -17,7 +20,7 @@ function isChunk(value: unknown): value is Chunk {
     && Array.isArray(examples) && examples.length > 0 && examples.every(isNonBlank)
 }
 
-export async function importContent(db: Database, directory: string, { syncActive = false } = {}) {
+export function readContent(directory: string): Chunk[] {
   const files = readdirSync(directory).filter((file) => file.endsWith('.json')).sort()
   const entries = new Map<string, Chunk>()
 
@@ -33,25 +36,42 @@ export async function importContent(db: Database, directory: string, { syncActiv
     for (const [index, entry] of content.entries()) {
       if (!isChunk(entry)) throw new Error(`${file}: неверная карточка №${index + 1}`)
       if (entries.has(entry.id)) throw new Error(`${file}: повторяющийся ID «${entry.id}»`)
-      entries.set(entry.id, entry)
+      const { id, ru, en, examples } = entry
+      entries.set(id, { id, ru, en, examples })
     }
   }
 
-  if (syncActive && entries.size === 0) {
+  return [...entries.values()]
+}
+
+export async function seedContent(db: Database, directory = bundledContent) {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`LOCK TABLE ${chunks} IN SHARE ROW EXCLUSIVE MODE`)
+    if ((await tx.select({ id: chunks.id }).from(chunks).limit(1)).length > 0) return 0
+    const cards = readContent(directory)
+    if (cards.length === 0) throw new Error('Стартовый набор карточек пуст.')
+    await tx.insert(chunks).values(cards)
+    return cards.length
+  })
+}
+
+export async function importContent(db: Database, directory: string, { syncActive = false } = {}) {
+  const entries = readContent(directory)
+  if (syncActive && entries.length === 0) {
     throw new Error('Нельзя заменить активный набор пустым импортом.')
   }
 
   await db.transaction(async (tx) => {
-    for (const { id, ru, en, examples } of entries.values()) {
+    for (const { id, ru, en, examples } of entries) {
       await tx.insert(chunks).values({ id, ru, en, examples }).onConflictDoUpdate({
         target: chunks.id,
         set: { ru, en, examples, ...(syncActive ? { active: true } : {}) },
       })
     }
     if (syncActive) {
-      await tx.update(chunks).set({ active: false }).where(notInArray(chunks.id, [...entries.keys()]))
+      await tx.update(chunks).set({ active: false }).where(notInArray(chunks.id, entries.map(({ id }) => id)))
     }
   })
 
-  return entries.size
+  return entries.length
 }

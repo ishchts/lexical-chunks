@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import fastifyStatic from '@fastify/static'
 import { buildApp } from './app.js'
+import { seedContent } from './content.js'
 import { openDatabase, projectRoot } from './database.js'
 
 const host = process.env.HOST || '127.0.0.1'
@@ -22,6 +23,10 @@ if (process.argv.includes('--serve-web')) {
 }
 
 try {
+  if (process.argv.includes('--seed-content')) {
+    const seeded = await seedContent(db)
+    if (seeded > 0) console.log(`Стартовых карточек добавлено: ${seeded}`)
+  }
   const address = await app.listen({ host, port })
   console.log(`Lexical Chunks: ${address}`)
 } catch (error) {

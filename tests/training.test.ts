@@ -9,7 +9,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { buildApp } from '../src/server/app.js'
-import { importContent } from '../src/server/content.js'
+import { importContent, seedContent } from '../src/server/content.js'
 import { migrationsFolder } from '../src/server/database.js'
 import { chunks, progress } from '../src/server/schema.js'
 import { transferSqlite } from '../src/server/sqlite-transfer.js'
@@ -79,6 +79,16 @@ afterEach(async () => {
 })
 
 describe('training API', () => {
+  it('seeds a fresh deployment once and leaves training data intact on restart', async () => {
+    expect(await seedContent(db)).toBe(30)
+    const initial = (await next()).json()
+    expect(initial.stats).toEqual({ totalCount: 30, newCount: 30, dueCount: 0, reviewedTodayCount: 0 })
+    expect((await review(initial.card.id, 'good')).statusCode).toBe(200)
+    const afterReview = (await next()).json()
+    expect(await seedContent(db)).toBe(0)
+    expect((await next()).json()).toEqual(afterReview)
+  })
+
   it('requires the password for both the UI and API while keeping the health check public', async () => {
     await app.close()
     const password = 'local-test:✓'
@@ -333,7 +343,7 @@ describe('training API', () => {
     })
   })
 
-  it('copies archived cards, WAL writes and exact progress to PostgreSQL without overwriting existing data', async () => {
+  it('replaces an untouched seed with the SQLite snapshot including archived cards and exact WAL progress', async () => {
     const legacyFile = join(directory, 'current.sqlite')
     const legacyDb = new DatabaseSync(legacyFile)
     try {
@@ -347,7 +357,19 @@ describe('training API', () => {
       const intervalMs = 3_456_000_000
       const nextReviewAt = now + intervalMs
       legacyDb.prepare('INSERT INTO progress VALUES (?, ?, ?, ?)').run(second.id, intervalMs, nextReviewAt, now)
-      const result = await transferSqlite(db, legacyFile, join(directory, 'backup.sqlite'))
+      const seed = [first, second]
+      const seedFile = join(contentDirectory, 'cards.json')
+      writeFileSync(seedFile, JSON.stringify(seed))
+      await seedContent(db, contentDirectory)
+
+      await importCards(first, { ...second, ru: 'Изменённая карточка' })
+      await expect(transferSqlite(db, legacyFile, join(directory, 'edited.sqlite'), seed)).rejects.toThrow('пустая PostgreSQL')
+      await importCards(...seed)
+      expect((await review(first.id, 'good')).statusCode).toBe(200)
+      await expect(transferSqlite(db, legacyFile, join(directory, 'reviewed.sqlite'), seed)).rejects.toThrow('пустая PostgreSQL')
+      expect(await db.select().from(progress)).toHaveLength(1)
+      await db.delete(progress)
+      const result = await transferSqlite(db, legacyFile, join(directory, 'backup.sqlite'), seed)
       expect(result).toEqual({ cards: 2, active: 1, progress: 1 })
       expect(await db.select().from(chunks).orderBy(chunks.id)).toEqual([
         { ...first, active: true }, { ...second, active: false },
@@ -355,7 +377,7 @@ describe('training API', () => {
       expect(await db.select().from(progress)).toEqual([{
         chunkId: second.id, intervalMs, nextReviewAt, lastReviewedAt: now,
       }])
-      await expect(transferSqlite(db, legacyFile, join(directory, 'retry.sqlite'))).rejects.toThrow('пустая PostgreSQL')
+      await expect(transferSqlite(db, legacyFile, join(directory, 'retry.sqlite'), seed)).rejects.toThrow('пустая PostgreSQL')
       expect(await db.select().from(progress)).toHaveLength(1)
     } finally {
       legacyDb.close()

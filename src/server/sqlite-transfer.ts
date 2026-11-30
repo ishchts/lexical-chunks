@@ -1,5 +1,6 @@
 import { backup, DatabaseSync } from 'node:sqlite'
 import { sql } from 'drizzle-orm'
+import type { Chunk } from '../shared/training.js'
 import type { Database } from './database.js'
 import { chunks, progress } from './schema.js'
 
@@ -45,7 +46,7 @@ function readSnapshot(file: string) {
   }
 }
 
-export async function transferSqlite(db: Database, sourceFile: string, backupFile: string) {
+export async function transferSqlite(db: Database, sourceFile: string, backupFile: string, seed: Chunk[] = []) {
   const source = new DatabaseSync(sourceFile, { readOnly: true })
   try {
     await backup(source, backupFile)
@@ -56,8 +57,19 @@ export async function transferSqlite(db: Database, sourceFile: string, backupFil
   const { cards, reviews } = readSnapshot(backupFile)
   await db.transaction(async (tx) => {
     await tx.execute(sql`LOCK TABLE ${chunks}, ${progress} IN SHARE ROW EXCLUSIVE MODE`)
-    if ((await tx.select({ id: chunks.id }).from(chunks).limit(1)).length > 0) {
-      throw new Error('Для переноса SQLite нужна пустая PostgreSQL база без карточек.')
+    const existingCards = await tx.select().from(chunks).limit(seed.length + 1)
+    if (existingCards.length > 0) {
+      const bundled = new Map(seed.map((card) => [card.id, card]))
+      const onlySeed = existingCards.length === bundled.size && existingCards.every((card) => {
+        const expected = bundled.get(card.id)
+        return expected && card.active && card.ru === expected.ru && card.en === expected.en
+          && JSON.stringify(card.examples) === JSON.stringify(expected.examples)
+      })
+      const [existingReview] = await tx.select({ id: progress.chunkId }).from(progress).limit(1)
+      if (!onlySeed || existingReview) {
+        throw new Error('Для переноса SQLite нужна пустая PostgreSQL или исходный стартовый набор без оценок и изменений.')
+      }
+      await tx.delete(chunks)
     }
     for (let i = 0; i < cards.length; i += 1000) {
       await tx.insert(chunks).values(cards.slice(i, i + 1000))

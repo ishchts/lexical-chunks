@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: free
     buildCommand: npm ci --include=dev && npm run build
-    startCommand: npm start
+    startCommand: npm start -- --seed-content
     healthCheckPath: /healthz
     envVars:
       - key: SKIP_INSTALL_DEPS
