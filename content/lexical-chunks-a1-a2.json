@@ -1,0 +1,542 @@
+[
+  {
+    "id": "i-want-to",
+    "ru": "Я хочу…",
+    "en": "I want to…",
+    "examples": [
+      "I want to go home.",
+      "I want to learn English."
+    ]
+  },
+  {
+    "id": "i-need-to",
+    "ru": "Мне нужно…",
+    "en": "I need to…",
+    "examples": [
+      "I need to buy some groceries.",
+      "I need to call my friend."
+    ]
+  },
+  {
+    "id": "id-like-to",
+    "ru": "Я хотел бы…",
+    "en": "I'd like to…",
+    "examples": [
+      "I'd like to book a room.",
+      "I'd like to take a break."
+    ]
+  },
+  {
+    "id": "i-have-to",
+    "ru": "Я должен…",
+    "en": "I have to…",
+    "examples": [
+      "I have to work tomorrow.",
+      "I have to get up early."
+    ]
+  },
+  {
+    "id": "im-going-to",
+    "ru": "Я собираюсь…",
+    "en": "I'm going to…",
+    "examples": [
+      "I'm going to meet my friends.",
+      "I'm going to cook dinner."
+    ]
+  },
+  {
+    "id": "im-trying-to",
+    "ru": "Я пытаюсь…",
+    "en": "I'm trying to…",
+    "examples": [
+      "I'm trying to find a job.",
+      "I'm trying to learn English."
+    ]
+  },
+  {
+    "id": "i-usually",
+    "ru": "Я обычно…",
+    "en": "I usually…",
+    "examples": [
+      "I usually work from home.",
+      "I usually go to bed early."
+    ]
+  },
+  {
+    "id": "i-often",
+    "ru": "Я часто…",
+    "en": "I often…",
+    "examples": [
+      "I often go for a walk.",
+      "I often cook at home."
+    ]
+  },
+  {
+    "id": "i-like-to",
+    "ru": "Мне нравится…",
+    "en": "I like to…",
+    "examples": [
+      "I like to read books.",
+      "I like to spend time with friends."
+    ]
+  },
+  {
+    "id": "i-dont-want-to",
+    "ru": "Я не хочу…",
+    "en": "I don't want to…",
+    "examples": [
+      "I don't want to cook today.",
+      "I don't want to go out."
+    ]
+  },
+  {
+    "id": "i-dont-have-time-to",
+    "ru": "У меня нет времени…",
+    "en": "I don't have time to…",
+    "examples": [
+      "I don't have time to cook.",
+      "I don't have time to call him."
+    ]
+  },
+  {
+    "id": "im-looking-for",
+    "ru": "Я ищу…",
+    "en": "I'm looking for…",
+    "examples": [
+      "I'm looking for a job.",
+      "I'm looking for a hotel."
+    ]
+  },
+  {
+    "id": "i-think",
+    "ru": "Я думаю…",
+    "en": "I think…",
+    "examples": [
+      "I think it's a good idea.",
+      "I think we can walk."
+    ]
+  },
+  {
+    "id": "i-dont-think",
+    "ru": "Я не думаю…",
+    "en": "I don't think…",
+    "examples": [
+      "I don't think it's expensive.",
+      "I don't think I can come."
+    ]
+  },
+  {
+    "id": "im-not-sure",
+    "ru": "Я не уверен…",
+    "en": "I'm not sure…",
+    "examples": [
+      "I'm not sure about that.",
+      "I'm not sure if it's open."
+    ]
+  },
+  {
+    "id": "i-dont-know-how-to",
+    "ru": "Я не знаю, как…",
+    "en": "I don't know how to…",
+    "examples": [
+      "I don't know how to get there.",
+      "I don't know how to fix it."
+    ]
+  },
+  {
+    "id": "i-feel-like",
+    "ru": "Мне хочется…",
+    "en": "I feel like…",
+    "examples": [
+      "I feel like going for a walk.",
+      "I feel like having a coffee."
+    ]
+  },
+  {
+    "id": "im-interested-in",
+    "ru": "Я интересуюсь…",
+    "en": "I'm interested in…",
+    "examples": [
+      "I'm interested in technology.",
+      "I'm interested in learning English."
+    ]
+  },
+  {
+    "id": "can-i",
+    "ru": "Могу я…?",
+    "en": "Can I…?",
+    "examples": [
+      "Can I pay by card?",
+      "Can I sit here?"
+    ]
+  },
+  {
+    "id": "could-you",
+    "ru": "Не могли бы вы…?",
+    "en": "Could you…?",
+    "examples": [
+      "Could you open the door?",
+      "Could you bring me some water?"
+    ]
+  },
+  {
+    "id": "can-you-help-me",
+    "ru": "Можешь помочь мне…?",
+    "en": "Can you help me…?",
+    "examples": [
+      "Can you help me find my room?",
+      "Can you help me with this task?"
+    ]
+  },
+  {
+    "id": "id-like-a",
+    "ru": "Я хотел бы…",
+    "en": "I'd like a…",
+    "examples": [
+      "I'd like a coffee.",
+      "I'd like a room with a sea view."
+    ]
+  },
+  {
+    "id": "do-you-have",
+    "ru": "У вас есть…?",
+    "en": "Do you have…?",
+    "examples": [
+      "Do you have a gym?",
+      "Do you have a table for two?"
+    ]
+  },
+  {
+    "id": "how-can-i",
+    "ru": "Как мне…?",
+    "en": "How can I…?",
+    "examples": [
+      "How can I get to the airport?",
+      "How can I pay?"
+    ]
+  },
+  {
+    "id": "i-decided-to",
+    "ru": "Я решил…",
+    "en": "I decided to…",
+    "examples": [
+      "I decided to stay home.",
+      "I decided to find a new job."
+    ]
+  },
+  {
+    "id": "i-forgot-to",
+    "ru": "Я забыл…",
+    "en": "I forgot to…",
+    "examples": [
+      "I forgot to call my friend.",
+      "I forgot to buy milk."
+    ]
+  },
+  {
+    "id": "i-started-to",
+    "ru": "Я начал…",
+    "en": "I started to…",
+    "examples": [
+      "I started to learn English.",
+      "I started to feel better."
+    ]
+  },
+  {
+    "id": "i-used-to",
+    "ru": "Раньше я…",
+    "en": "I used to…",
+    "examples": [
+      "I used to work in an office.",
+      "I used to go to the gym every day."
+    ]
+  },
+  {
+    "id": "thats-why",
+    "ru": "Вот почему…",
+    "en": "That's why…",
+    "examples": [
+      "That's why I'm tired.",
+      "That's why I stayed home."
+    ]
+  },
+  {
+    "id": "it-depends-on",
+    "ru": "Это зависит от…",
+    "en": "It depends on…",
+    "examples": [
+      "It depends on the weather.",
+      "It depends on the price."
+    ]
+  },
+  {
+    "id": "get-up-early",
+    "ru": "Вставать рано",
+    "en": "get up early",
+    "examples": [
+      "I usually get up early.",
+      "I need to get up early tomorrow."
+    ]
+  },
+  {
+    "id": "go-for-a-walk",
+    "ru": "Идти на прогулку",
+    "en": "go for a walk",
+    "examples": [
+      "Let's go for a walk.",
+      "I'd like to go for a walk."
+    ]
+  },
+  {
+    "id": "go-to-bed",
+    "ru": "Ложиться спать",
+    "en": "go to bed",
+    "examples": [
+      "I usually go to bed at eleven.",
+      "I need to go to bed early."
+    ]
+  },
+  {
+    "id": "get-back-home",
+    "ru": "Возвращаться домой",
+    "en": "get back home",
+    "examples": [
+      "I want to get back home.",
+      "I got back home at six."
+    ]
+  },
+  {
+    "id": "buy-some-groceries",
+    "ru": "Купить продукты",
+    "en": "buy some groceries",
+    "examples": [
+      "I need to buy some groceries.",
+      "I'll buy some groceries after work."
+    ]
+  },
+  {
+    "id": "have-something-to-eat",
+    "ru": "Перекусить",
+    "en": "have something to eat",
+    "examples": [
+      "Let's have something to eat.",
+      "I'd like to have something to eat."
+    ]
+  },
+  {
+    "id": "spend-time-with-friends",
+    "ru": "Проводить время с друзьями",
+    "en": "spend time with friends",
+    "examples": [
+      "I like to spend time with friends.",
+      "I spent time with friends yesterday."
+    ]
+  },
+  {
+    "id": "meet-up-with-friends",
+    "ru": "Встречаться с друзьями",
+    "en": "meet up with friends",
+    "examples": [
+      "I'm going to meet up with friends.",
+      "I often meet up with friends."
+    ]
+  },
+  {
+    "id": "have-a-good-time",
+    "ru": "Хорошо проводить время",
+    "en": "have a good time",
+    "examples": [
+      "We had a good time.",
+      "I hope you have a good time."
+    ]
+  },
+  {
+    "id": "stay-in-touch",
+    "ru": "Оставаться на связи",
+    "en": "stay in touch",
+    "examples": [
+      "Let's stay in touch.",
+      "I'd like to stay in touch."
+    ]
+  },
+  {
+    "id": "take-a-break",
+    "ru": "Сделать перерыв",
+    "en": "take a break",
+    "examples": [
+      "I need to take a break.",
+      "Let's take a break."
+    ]
+  },
+  {
+    "id": "have-a-look-at",
+    "ru": "Взглянуть на",
+    "en": "have a look at",
+    "examples": [
+      "Can I have a look at the menu?",
+      "Could you have a look at this?"
+    ]
+  },
+  {
+    "id": "look-for-a-job",
+    "ru": "Искать работу",
+    "en": "look for a job",
+    "examples": [
+      "I need to look for a job.",
+      "I'm looking for a job."
+    ]
+  },
+  {
+    "id": "apply-for-a-job",
+    "ru": "Откликаться на вакансию",
+    "en": "apply for a job",
+    "examples": [
+      "I'd like to apply for a job.",
+      "I applied for a job yesterday."
+    ]
+  },
+  {
+    "id": "prepare-for-an-interview",
+    "ru": "Готовиться к собеседованию",
+    "en": "prepare for an interview",
+    "examples": [
+      "I need to prepare for an interview.",
+      "I'm going to prepare for an interview."
+    ]
+  },
+  {
+    "id": "work-on-a-project",
+    "ru": "Работать над проектом",
+    "en": "work on a project",
+    "examples": [
+      "I'd like to work on a project.",
+      "I'm working on a project."
+    ]
+  },
+  {
+    "id": "solve-a-problem",
+    "ru": "Решать проблему",
+    "en": "solve a problem",
+    "examples": [
+      "I need to solve a problem.",
+      "Can you help me solve a problem?"
+    ]
+  },
+  {
+    "id": "learn-something-new",
+    "ru": "Узнавать что-то новое",
+    "en": "learn something new",
+    "examples": [
+      "I like to learn something new.",
+      "I'd like to learn something new."
+    ]
+  },
+  {
+    "id": "book-a-room",
+    "ru": "Забронировать номер",
+    "en": "book a room",
+    "examples": [
+      "I'd like to book a room.",
+      "I need to book a room for two nights."
+    ]
+  },
+  {
+    "id": "take-a-taxi",
+    "ru": "Взять такси",
+    "en": "take a taxi",
+    "examples": [
+      "Let's take a taxi.",
+      "I'm going to take a taxi."
+    ]
+  },
+  {
+    "id": "get-to-the-airport",
+    "ru": "Добраться до аэропорта",
+    "en": "get to the airport",
+    "examples": [
+      "How can I get to the airport?",
+      "I need to get to the airport."
+    ]
+  },
+  {
+    "id": "pay-by-card",
+    "ru": "Платить картой",
+    "en": "pay by card",
+    "examples": [
+      "Can I pay by card?",
+      "I'd like to pay by card."
+    ]
+  },
+  {
+    "id": "pay-in-cash",
+    "ru": "Платить наличными",
+    "en": "pay in cash",
+    "examples": [
+      "Can I pay in cash?",
+      "I usually pay in cash."
+    ]
+  },
+  {
+    "id": "ask-for-help",
+    "ru": "Попросить о помощи",
+    "en": "ask for help",
+    "examples": [
+      "Don't be afraid to ask for help.",
+      "I need to ask for help."
+    ]
+  },
+  {
+    "id": "by-the-end-of-the-day",
+    "ru": "До конца дня",
+    "en": "by the end of the day",
+    "examples": [
+      "I need to finish this task by the end of the day.",
+      "I'll call you by the end of the day."
+    ]
+  },
+  {
+    "id": "in-my-free-time",
+    "ru": "В свободное время",
+    "en": "in my free time",
+    "examples": [
+      "I read books in my free time.",
+      "I study English in my free time."
+    ]
+  },
+  {
+    "id": "at-the-moment",
+    "ru": "В данный момент",
+    "en": "at the moment",
+    "examples": [
+      "I'm busy at the moment.",
+      "I'm working at the moment."
+    ]
+  },
+  {
+    "id": "from-time-to-time",
+    "ru": "Время от времени",
+    "en": "from time to time",
+    "examples": [
+      "I go to the cinema from time to time.",
+      "I cook from time to time."
+    ]
+  },
+  {
+    "id": "on-my-way-home",
+    "ru": "По дороге домой",
+    "en": "on my way home",
+    "examples": [
+      "I'll buy some milk on my way home.",
+      "I met a friend on my way home."
+    ]
+  },
+  {
+    "id": "as-soon-as-possible",
+    "ru": "Как можно скорее",
+    "en": "as soon as possible",
+    "examples": [
+      "I need to leave as soon as possible.",
+      "Please call me as soon as possible."
+    ]
+  }
+]

@@ -1,47 +1,11 @@
 [
   {
-    "id": "i-need-to",
-    "ru": "Мне нужно…",
-    "en": "I need to…",
-    "examples": [
-      "I need to buy some food.",
-      "I need to prepare for an interview."
-    ]
-  },
-  {
-    "id": "id-like-to",
-    "ru": "Я хотел бы…",
-    "en": "I'd like to…",
-    "examples": [
-      "I'd like to find a new job.",
-      "I'd like to order some food."
-    ]
-  },
-  {
-    "id": "im-trying-to",
-    "ru": "Я пытаюсь…",
-    "en": "I'm trying to…",
-    "examples": [
-      "I'm trying to improve my English.",
-      "I'm trying to solve this problem."
-    ]
-  },
-  {
     "id": "im-not-sure-if",
     "ru": "Я не уверен, что…",
     "en": "I'm not sure if…",
     "examples": [
       "I'm not sure if I have enough time.",
       "I'm not sure if it's a good idea."
-    ]
-  },
-  {
-    "id": "i-used-to",
-    "ru": "Раньше я…",
-    "en": "I used to…",
-    "examples": [
-      "I used to work in an office.",
-      "I used to go to the gym every day."
     ]
   },
   {

@@ -27,15 +27,6 @@
     ]
   },
   {
-    "id": "it-depends-on",
-    "ru": "Это зависит от…",
-    "en": "it depends on",
-    "examples": [
-      "It depends on how much time we have.",
-      "It depends on the weather."
-    ]
-  },
-  {
     "id": "as-far-as-i-know",
     "ru": "Насколько мне известно",
     "en": "as far as I know",

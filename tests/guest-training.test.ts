@@ -20,11 +20,11 @@ describe('guest training', () => {
     vi.setSystemTime(new Date(2026, 0, 1, 12))
 
     const initial = await guestTraining.next()
-    expect(initial.stats).toEqual({ totalCount: 30, newCount: 30, dueCount: 0, reviewedTodayCount: 0 })
+    expect(initial.stats).toEqual({ totalCount: 60, newCount: 60, dueCount: 0, reviewedTodayCount: 0 })
     const id = initial.card!.id
     expect(initial.card!.reviewDelaysMs.again).toBe(10_000)
     const result = await guestTraining.rate(id, 'again')
-    expect(result?.stats).toMatchObject({ newCount: 29, reviewedTodayCount: 1 })
+    expect(result?.stats).toMatchObject({ newCount: 59, reviewedTodayCount: 1 })
     expect(await guestTraining.rate(id, 'good')).toBeNull()
     expect((await guestTraining.practice()).map(card => card.id)).toEqual([id])
 

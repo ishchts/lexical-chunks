@@ -1,41 +1,5 @@
 [
   {
-    "id": "i-usually",
-    "ru": "Я обычно…",
-    "en": "I usually…",
-    "examples": [
-      "I usually work from home.",
-      "I usually go to the gym after work."
-    ]
-  },
-  {
-    "id": "im-going-to",
-    "ru": "Я собираюсь…",
-    "en": "I'm going to…",
-    "examples": [
-      "I'm going to meet my friends.",
-      "I'm going to study English tonight."
-    ]
-  },
-  {
-    "id": "i-dont-have-time-to",
-    "ru": "У меня нет времени…",
-    "en": "I don't have time to…",
-    "examples": [
-      "I don't have time to cook.",
-      "I don't have time to go shopping."
-    ]
-  },
-  {
-    "id": "im-looking-for",
-    "ru": "Я ищу…",
-    "en": "I'm looking for…",
-    "examples": [
-      "I'm looking for a new job.",
-      "I'm looking for a place to stay."
-    ]
-  },
-  {
     "id": "i-find-it-difficult-to",
     "ru": "Мне сложно…",
     "en": "I find it difficult to…",
@@ -69,15 +33,6 @@
     "examples": [
       "I prefer to work from home.",
       "I prefer to travel alone."
-    ]
-  },
-  {
-    "id": "i-have-to",
-    "ru": "Мне приходится / Мне нужно…",
-    "en": "I have to…",
-    "examples": [
-      "I have to wake up early tomorrow.",
-      "I have to finish this task today."
     ]
   },
   {

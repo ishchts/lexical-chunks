@@ -4,12 +4,13 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { PGlite } from '@electric-sql/pglite'
 import fastifyStatic from '@fastify/static'
+import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/pglite'
 import { migrate } from 'drizzle-orm/pglite/migrator'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { buildApp } from '../src/server/app.js'
-import { importContent, seedContent } from '../src/server/content.js'
+import { bundledContent, importContent, readContent, seedContent } from '../src/server/content.js'
 import { migrationsFolder } from '../src/server/database.js'
 import { chunks, progress, sessions, userProgress, users } from '../src/server/schema.js'
 import { claimLegacyProgress, transferSqlite } from '../src/server/sqlite-transfer.js'
@@ -93,13 +94,38 @@ afterEach(async () => {
 
 describe('training API', () => {
   it('seeds a fresh deployment once and leaves training data intact on restart', async () => {
-    expect(await seedContent(db)).toBe(30)
+    expect(await seedContent(db)).toBe(60)
     const initial = (await next()).json()
-    expect(initial.stats).toEqual({ totalCount: 30, newCount: 30, dueCount: 0, reviewedTodayCount: 0 })
+    expect(initial.stats).toEqual({ totalCount: 60, newCount: 60, dueCount: 0, reviewedTodayCount: 0 })
     expect((await review(initial.card.id, 'good')).statusCode).toBe(200)
     const afterReview = (await next()).json()
     expect(await seedContent(db)).toBe(0)
     expect((await next()).json()).toEqual(afterReview)
+  })
+
+  it('activates the A1–A2 deck on upgrade and preserves personal progress by card ID', async () => {
+    const deck = readContent(bundledContent)
+    const retained = deck.find(card => card.id === 'i-need-to')!
+    const returning = deck.find(card => card.id === 'it-depends-on')!
+    await importCards({ ...retained, ru: 'Старый перевод' }, returning, first)
+    for (const card of [retained, returning, first]) {
+      expect((await review(card.id, 'good', now)).statusCode).toBe(200)
+    }
+    await db.update(chunks).set({ active: false }).where(eq(chunks.id, returning.id))
+    const before = await db.select().from(userProgress).orderBy(userProgress.chunkId)
+
+    const migration = new URL('../drizzle/postgres/0002_activate_a1_a2.sql', import.meta.url)
+    await postgres.exec(readFileSync(migration, 'utf8'))
+
+    const exported = (await trainingGet('/api/training/export')).json()
+    expect(exported).toHaveLength(60)
+    expect(Object.fromEntries(exported.map((card: Chunk) => [card.id, card])))
+      .toEqual(Object.fromEntries(deck.map(card => [card.id, card])))
+    expect((await next(now)).json().stats)
+      .toEqual({ totalCount: 60, newCount: 58, dueCount: 0, reviewedTodayCount: 2 })
+    expect(await db.select().from(userProgress).orderBy(userProgress.chunkId)).toEqual(before)
+    expect(await db.select({ active: chunks.active }).from(chunks).where(eq(chunks.id, first.id)))
+      .toEqual([{ active: false }])
   })
 
   it('serves the UI publicly and protects every training route with the session', async () => {
