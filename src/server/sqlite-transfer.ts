@@ -1,0 +1,70 @@
+import { backup, DatabaseSync } from 'node:sqlite'
+import { sql } from 'drizzle-orm'
+import type { Database } from './database.js'
+import { chunks, progress } from './schema.js'
+
+function readSnapshot(file: string) {
+  const source = new DatabaseSync(file, { readOnly: true })
+  try {
+    if (source.prepare('PRAGMA integrity_check').get()?.integrity_check !== 'ok'
+        || source.prepare('PRAGMA foreign_key_check').all().length > 0) {
+      throw new Error('Некорректная копия SQLite')
+    }
+
+    const cards: (typeof chunks.$inferInsert)[] = source.prepare('SELECT * FROM chunks ORDER BY id').all()
+      .map(({ id, ru, en, examples, active }) => {
+        if (typeof id !== 'string' || typeof ru !== 'string' || typeof en !== 'string'
+            || typeof examples !== 'string' || (active !== undefined && active !== 0 && active !== 1)) {
+          throw new Error('Некорректная карточка в SQLite')
+        }
+        const parsed: unknown = JSON.parse(examples)
+        if (!Array.isArray(parsed) || !parsed.every((example) => typeof example === 'string')) {
+          throw new Error(`Некорректные примеры для ${id}`)
+        }
+        return { id, ru, en, examples: parsed, active: active === undefined || active === 1 }
+      })
+
+    const reviews: (typeof progress.$inferInsert)[] = source.prepare('SELECT * FROM progress ORDER BY chunk_id').all()
+      .map(({ chunk_id, interval_ms, next_review_at, last_reviewed_at }) => {
+        if (typeof chunk_id !== 'string' || typeof interval_ms !== 'number' || !Number.isSafeInteger(interval_ms)
+            || typeof next_review_at !== 'number' || !Number.isSafeInteger(next_review_at)) {
+          throw new Error('Некорректный прогресс в SQLite')
+        }
+        // Snapshots preceding the statistics migration used a ten-minute Again delay.
+        const lastReviewedAt = last_reviewed_at === undefined
+          ? next_review_at - (interval_ms === 0 ? 600_000 : interval_ms)
+          : last_reviewed_at
+        if (lastReviewedAt !== null && (typeof lastReviewedAt !== 'number' || !Number.isSafeInteger(lastReviewedAt))) {
+          throw new Error(`Некорректное время оценки для ${chunk_id}`)
+        }
+        return { chunkId: chunk_id, intervalMs: interval_ms, nextReviewAt: next_review_at, lastReviewedAt }
+      })
+    return { cards, reviews }
+  } finally {
+    source.close()
+  }
+}
+
+export async function transferSqlite(db: Database, sourceFile: string, backupFile: string) {
+  const source = new DatabaseSync(sourceFile, { readOnly: true })
+  try {
+    await backup(source, backupFile)
+  } finally {
+    source.close()
+  }
+
+  const { cards, reviews } = readSnapshot(backupFile)
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`LOCK TABLE ${chunks}, ${progress} IN SHARE ROW EXCLUSIVE MODE`)
+    if ((await tx.select({ id: chunks.id }).from(chunks).limit(1)).length > 0) {
+      throw new Error('Для переноса SQLite нужна пустая PostgreSQL база без карточек.')
+    }
+    for (let i = 0; i < cards.length; i += 1000) {
+      await tx.insert(chunks).values(cards.slice(i, i + 1000))
+    }
+    for (let i = 0; i < reviews.length; i += 1000) {
+      await tx.insert(progress).values(reviews.slice(i, i + 1000))
+    }
+  })
+  return { cards: cards.length, active: cards.filter((card) => card.active).length, progress: reviews.length }
+}

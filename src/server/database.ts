@@ -1,27 +1,30 @@
-import { mkdirSync } from 'node:fs'
-import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import Sqlite from 'better-sqlite3'
-import { drizzle } from 'drizzle-orm/better-sqlite3'
-import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
+import { drizzle } from 'drizzle-orm/node-postgres'
+import { migrate } from 'drizzle-orm/node-postgres/migrator'
+import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
+import { Pool } from 'pg'
 
 export const projectRoot = new URL('../../', import.meta.url)
-const defaultFile = fileURLToPath(new URL('data/lexical-chunks.sqlite', projectRoot))
-const migrationsFolder = fileURLToPath(new URL('drizzle/', projectRoot))
+export const migrationsFolder = fileURLToPath(new URL('drizzle/postgres/', projectRoot))
 
-export type Database = ReturnType<typeof openDatabase>
+export type Database = PgDatabase<PgQueryResultHKT>
 
-export function openDatabase(file = defaultFile) {
-  mkdirSync(dirname(file), { recursive: true })
-  const sqlite = new Sqlite(file)
+export function requireDatabaseUrl(value = process.env.DATABASE_URL) {
+  if (!value || !/^postgres(?:ql)?:\/\//.test(value)) {
+    throw new Error('Укажите DATABASE_URL в формате postgresql://…')
+  }
+  return value
+}
+
+export async function openDatabase(connectionString = requireDatabaseUrl()) {
+  const pool = new Pool({ connectionString, max: 3, connectionTimeoutMillis: 15_000, enableChannelBinding: true })
+  pool.on('error', () => console.error('Ошибка фонового соединения с PostgreSQL'))
   try {
-    sqlite.pragma('foreign_keys = ON')
-    sqlite.pragma('journal_mode = WAL')
-    const db = drizzle(sqlite)
-    migrate(db, { migrationsFolder })
-    return db
+    const db = drizzle(pool)
+    await migrate(db, { migrationsFolder })
+    return { db, close: () => pool.end() }
   } catch (error) {
-    sqlite.close()
+    await pool.end()
     throw error
   }
 }

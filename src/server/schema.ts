@@ -1,16 +1,16 @@
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { bigint, boolean, index, jsonb, pgTable, text } from 'drizzle-orm/pg-core'
 
-export const chunks = sqliteTable('chunks', {
+export const chunks = pgTable('chunks', {
   id: text('id').primaryKey(),
   ru: text('ru').notNull(),
   en: text('en').notNull(),
-  examples: text('examples', { mode: 'json' }).$type<string[]>().notNull(),
-  active: integer('active', { mode: 'boolean' }).notNull().default(true),
+  examples: jsonb('examples').$type<string[]>().notNull(),
+  active: boolean('active').notNull().default(true),
 })
 
-export const progress = sqliteTable('progress', {
+export const progress = pgTable('progress', {
   chunkId: text('chunk_id').primaryKey().references(() => chunks.id),
-  intervalMs: integer('interval_ms').notNull(),
-  nextReviewAt: integer('next_review_at').notNull(),
-  lastReviewedAt: integer('last_reviewed_at'),
+  intervalMs: bigint('interval_ms', { mode: 'number' }).notNull(),
+  nextReviewAt: bigint('next_review_at', { mode: 'number' }).notNull(),
+  lastReviewedAt: bigint('last_reviewed_at', { mode: 'number' }),
 }, (table) => [index('progress_next_review_at').on(table.nextReviewAt)])

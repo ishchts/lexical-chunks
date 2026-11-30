@@ -3,7 +3,18 @@ import fastifyStatic from '@fastify/static'
 import { buildApp } from './app.js'
 import { openDatabase, projectRoot } from './database.js'
 
-const app = buildApp(openDatabase())
+const host = process.env.HOST || '127.0.0.1'
+const port = Number(process.env.PORT ?? 3000)
+const password = process.env.APP_PASSWORD
+if ((host !== '127.0.0.1' || process.env.RENDER === 'true') && !password?.trim()) {
+  throw new Error('APP_PASSWORD обязателен для публичного запуска')
+}
+if (!Number.isInteger(port) || port < 1 || port > 65_535) {
+  throw new Error('PORT должен быть целым числом от 1 до 65535')
+}
+
+const { db, close: closeDatabase } = await openDatabase()
+const app = buildApp(db, { password, closeDatabase })
 if (process.argv.includes('--serve-web')) {
   app.register(fastifyStatic, {
     root: fileURLToPath(new URL('dist/web/', projectRoot)),
@@ -11,7 +22,7 @@ if (process.argv.includes('--serve-web')) {
 }
 
 try {
-  const address = await app.listen({ host: '127.0.0.1', port: 3000 })
+  const address = await app.listen({ host, port })
   console.log(`Lexical Chunks: ${address}`)
 } catch (error) {
   await app.close()

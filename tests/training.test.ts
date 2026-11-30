@@ -1,14 +1,18 @@
-import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import Sqlite from 'better-sqlite3'
-import { drizzle } from 'drizzle-orm/better-sqlite3'
-import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
+import { DatabaseSync } from 'node:sqlite'
+import { PGlite } from '@electric-sql/pglite'
+import fastifyStatic from '@fastify/static'
+import { drizzle } from 'drizzle-orm/pglite'
+import { migrate } from 'drizzle-orm/pglite/migrator'
 import type { FastifyInstance } from 'fastify'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { buildApp } from '../src/server/app.js'
 import { importContent } from '../src/server/content.js'
-import { openDatabase } from '../src/server/database.js'
+import { migrationsFolder } from '../src/server/database.js'
+import { chunks, progress } from '../src/server/schema.js'
+import { transferSqlite } from '../src/server/sqlite-transfer.js'
 import type { Chunk, Rating } from '../src/shared/training.js'
 
 const first: Chunk = {
@@ -26,18 +30,18 @@ const second: Chunk = {
 
 let directory: string
 let contentDirectory: string
-let db: ReturnType<typeof openDatabase>
 let app: FastifyInstance
 let now: number
+const postgres = new PGlite()
+const db = drizzle(postgres)
 
 function start() {
-  db = openDatabase(join(directory, 'data', 'test.sqlite'))
-  app = buildApp(db, () => now)
+  app = buildApp(db, { clock: () => now })
 }
 
-function importCards(...cards: Chunk[]) {
+async function importCards(...cards: Chunk[]) {
   writeFileSync(join(contentDirectory, 'cards.json'), JSON.stringify(cards))
-  importContent(db, contentDirectory)
+  await importContent(db, contentDirectory)
 }
 
 function next(dayStart?: number) {
@@ -54,7 +58,14 @@ function review(chunkId: string, rating: Rating, dayStart?: number) {
   })
 }
 
-beforeEach(() => {
+beforeAll(async () => {
+  await migrate(db, { migrationsFolder })
+}, 15_000)
+
+afterAll(() => postgres.close())
+
+beforeEach(async () => {
+  await postgres.exec('TRUNCATE TABLE progress, chunks')
   directory = mkdtempSync(join(tmpdir(), 'lexical-chunks-'))
   contentDirectory = join(directory, 'content')
   mkdirSync(contentDirectory)
@@ -68,8 +79,29 @@ afterEach(async () => {
 })
 
 describe('training API', () => {
+  it('requires the password for both the UI and API while keeping the health check public', async () => {
+    await app.close()
+    const password = 'local-test:✓'
+    app = buildApp(db, { clock: () => now, password })
+    writeFileSync(join(directory, 'index.html'), '<h1>Lexical Chunks</h1>')
+    app.register(fastifyStatic, { root: directory })
+
+    expect((await app.inject('/healthz')).statusCode).toBe(200)
+    for (const url of ['/', '/api/training/next', '/api/training/practice', '/api/training/export']) {
+      const response = await app.inject(url)
+      expect(response.statusCode).toBe(401)
+      expect(response.headers['www-authenticate']).toContain('Basic')
+    }
+    expect((await review(first.id, 'good')).statusCode).toBe(401)
+    const authorization = 'Basic ' + Buffer.from(`lexical:${password}`).toString('base64')
+    expect((await app.inject({ url: '/', headers: { authorization } })).body).toContain('Lexical Chunks')
+    expect((await app.inject({ url: '/api/training/next', headers: { authorization } })).statusCode).toBe(200)
+    const wrong = 'Basic ' + Buffer.from('lexical:wrong').toString('base64')
+    expect((await app.inject({ url: '/api/training/next', headers: { authorization: wrong } })).statusCode).toBe(401)
+  })
+
   it('archives missing cards outside the training, statistics and export while retaining their progress', async () => {
-    importCards(first, second)
+    await importCards(first, second)
     const dayStart = now
     await review(first.id, 'good', dayStart)
     await review(second.id, 'again', dayStart)
@@ -77,7 +109,7 @@ describe('training API', () => {
     const replacement: Chunk = { ...second, id: 'work-out', en: 'work out', ru: 'Тренироваться' }
     const file = join(contentDirectory, 'cards.json')
     writeFileSync(file, JSON.stringify([updated, replacement]))
-    importContent(db, contentDirectory, { syncActive: true })
+    await importContent(db, contentDirectory, { syncActive: true })
 
     expect((await next(dayStart)).json()).toMatchObject({
       card: replacement,
@@ -98,10 +130,10 @@ describe('training API', () => {
     now += 10_000
     expect((await review(second.id, 'good', dayStart)).statusCode).toBe(404)
     writeFileSync(file, JSON.stringify([updated, second, replacement]))
-    importContent(db, contentDirectory)
+    await importContent(db, contentDirectory)
     expect((await next(dayStart)).json()).toMatchObject({ card: null, stats: { totalCount: 2 } })
 
-    importContent(db, contentDirectory, { syncActive: true })
+    await importContent(db, contentDirectory, { syncActive: true })
     expect((await next(dayStart)).json()).toMatchObject({
       card: second,
       stats: { totalCount: 3, newCount: 0, dueCount: 1, reviewedTodayCount: 3 },
@@ -109,14 +141,14 @@ describe('training API', () => {
   })
 
   it('refuses to archive the active set when the replacement is empty', async () => {
-    importCards(first)
+    await importCards(first)
     writeFileSync(join(contentDirectory, 'cards.json'), '[]')
-    expect(() => importContent(db, contentDirectory, { syncActive: true })).toThrow()
+    await expect(importContent(db, contentDirectory, { syncActive: true })).rejects.toThrow()
     expect((await next()).json()).toMatchObject({ card: first, stats: { totalCount: 1 } })
   })
 
   it('downloads all cards in the content format, including cards scheduled for later', async () => {
-    importCards(second, first)
+    await importCards(second, first)
     await review(first.id, 'again')
     const before = (await next()).json()
     expect(before.queueIds).toEqual([second.id])
@@ -130,7 +162,7 @@ describe('training API', () => {
   })
 
   it('lists only previously reviewed cards for extra practice without changing training state', async () => {
-    importCards(first, second)
+    await importCards(first, second)
     const getPractice = () => app.inject({ method: 'GET', url: '/api/training/practice' })
     expect((await getPractice()).json()).toEqual([])
 
@@ -159,7 +191,7 @@ describe('training API', () => {
   })
 
   it('returns the next new card with its translation and examples', async () => {
-    importCards(second, first)
+    await importCards(second, first)
 
     const response = await next()
     expect(response.statusCode).toBe(200)
@@ -167,7 +199,7 @@ describe('training API', () => {
   })
 
   it('saves a grade, advances to the next card, and reports the first future review', async () => {
-    importCards(first, second)
+    await importCards(first, second)
 
     const response = await review(first.id, 'again')
     expect(response.statusCode).toBe(200)
@@ -181,7 +213,7 @@ describe('training API', () => {
   })
 
   it('puts a due card ahead of a new card even when the new ID sorts first', async () => {
-    importCards(first, second)
+    await importCards(first, second)
     await review(second.id, 'again')
     expect((await next()).json().card).toMatchObject(first)
 
@@ -190,7 +222,7 @@ describe('training API', () => {
   })
 
   it('rejects a duplicate review with 409 and retains the original schedule', async () => {
-    importCards(first)
+    await importCards(first)
     await review(first.id, 'hard')
 
     now += 60_000
@@ -199,13 +231,13 @@ describe('training API', () => {
     expect((await next()).json().nextReviewAt).toBe(Date.UTC(2026, 0, 2))
   })
 
-  it('keeps progress after reimporting corrected content and reopening the database', async () => {
-    importCards(first)
+  it('keeps progress after reimporting corrected content and restarting the app', async () => {
+    await importCards(first)
     await review(first.id, 'good')
 
     const corrected = { ...first, ru: 'Выяснить, узнать' }
-    importCards(corrected)
-    importCards(corrected)
+    await importCards(corrected)
+    await importCards(corrected)
     await app.close()
     start()
 
@@ -216,7 +248,7 @@ describe('training API', () => {
   })
 
   it('previews the actual delays for new cards and scheduled repeats', async () => {
-    importCards(first)
+    await importCards(first)
     expect((await next()).json().card.reviewDelaysMs).toEqual({
       again: 10_000,
       hard: 86_400_000,
@@ -236,7 +268,7 @@ describe('training API', () => {
   })
 
   it('returns the queue IDs and keeps the total independent of review status', async () => {
-    importCards(first, second)
+    await importCards(first, second)
     const dayStart = now
     expect((await next(dayStart)).json()).toMatchObject({
       queueIds: [first.id, second.id],
@@ -261,7 +293,7 @@ describe('training API', () => {
   })
 
   it('uses the browser day boundary and persists the count across a restart', async () => {
-    importCards(first, second)
+    await importCards(first, second)
     const midnightInMoscow = Date.UTC(2026, 0, 1, 21)
     now = midnightInMoscow - 1
     await review(first.id, 'good', Date.UTC(2025, 11, 31, 21))
@@ -275,18 +307,10 @@ describe('training API', () => {
   })
 
   it('counts reviews made earlier today before the statistics migration', async () => {
-    const migrations = new URL('../drizzle/', import.meta.url)
-    const legacyMigrations = join(directory, 'legacy-migrations')
-    mkdirSync(join(legacyMigrations, 'meta'), { recursive: true })
-    const journal = JSON.parse(readFileSync(new URL('meta/_journal.json', migrations), 'utf8'))
-    journal.entries = journal.entries.slice(0, 1)
-    writeFileSync(join(legacyMigrations, 'meta', '_journal.json'), JSON.stringify(journal))
-    copyFileSync(new URL('0000_initial.sql', migrations), join(legacyMigrations, '0000_initial.sql'))
-
     const legacyFile = join(directory, 'legacy.sqlite')
-    const legacyDb = new Sqlite(legacyFile)
+    const legacyDb = new DatabaseSync(legacyFile)
     try {
-      migrate(drizzle(legacyDb), { migrationsFolder: legacyMigrations })
+      legacyDb.exec(readFileSync(new URL('../drizzle/sqlite/0000_initial.sql', import.meta.url), 'utf8'))
       const insertCard = legacyDb.prepare('INSERT INTO chunks (id, ru, en, examples) VALUES (?, ?, ?, ?)')
       for (const { id, ru, en, examples } of [first, second]) {
         insertCard.run(id, ru, en, JSON.stringify(examples))
@@ -300,13 +324,41 @@ describe('training API', () => {
       legacyDb.close()
     }
 
-    await app.close()
     const dayStart = now
     now = Date.UTC(2026, 0, 1, 0, 5)
-    app = buildApp(openDatabase(legacyFile), () => now)
+    await transferSqlite(db, legacyFile, join(directory, 'backup.sqlite'))
     expect((await next(dayStart)).json()).toMatchObject({
       nextReviewAt: Date.UTC(2026, 0, 1, 0, 10),
       stats: { newCount: 0, dueCount: 0, reviewedTodayCount: 2 },
     })
+  })
+
+  it('copies archived cards, WAL writes and exact progress to PostgreSQL without overwriting existing data', async () => {
+    const legacyFile = join(directory, 'current.sqlite')
+    const legacyDb = new DatabaseSync(legacyFile)
+    try {
+      legacyDb.exec('PRAGMA journal_mode = WAL')
+      for (const migration of ['0000_initial', '0001_review_statistics', '0002_archive_chunks']) {
+        legacyDb.exec(readFileSync(new URL(`../drizzle/sqlite/${migration}.sql`, import.meta.url), 'utf8'))
+      }
+      const insertCard = legacyDb.prepare('INSERT INTO chunks (id, ru, en, examples, active) VALUES (?, ?, ?, ?, ?)')
+      insertCard.run(first.id, first.ru, first.en, JSON.stringify(first.examples), 1)
+      insertCard.run(second.id, second.ru, second.en, JSON.stringify(second.examples), 0)
+      const intervalMs = 3_456_000_000
+      const nextReviewAt = now + intervalMs
+      legacyDb.prepare('INSERT INTO progress VALUES (?, ?, ?, ?)').run(second.id, intervalMs, nextReviewAt, now)
+      const result = await transferSqlite(db, legacyFile, join(directory, 'backup.sqlite'))
+      expect(result).toEqual({ cards: 2, active: 1, progress: 1 })
+      expect(await db.select().from(chunks).orderBy(chunks.id)).toEqual([
+        { ...first, active: true }, { ...second, active: false },
+      ])
+      expect(await db.select().from(progress)).toEqual([{
+        chunkId: second.id, intervalMs, nextReviewAt, lastReviewedAt: now,
+      }])
+      await expect(transferSqlite(db, legacyFile, join(directory, 'retry.sqlite'))).rejects.toThrow('пустая PostgreSQL')
+      expect(await db.select().from(progress)).toHaveLength(1)
+    } finally {
+      legacyDb.close()
+    }
   })
 })

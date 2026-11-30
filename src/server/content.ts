@@ -17,7 +17,7 @@ function isChunk(value: unknown): value is Chunk {
     && Array.isArray(examples) && examples.length > 0 && examples.every(isNonBlank)
 }
 
-export function importContent(db: Database, directory: string, { syncActive = false } = {}) {
+export async function importContent(db: Database, directory: string, { syncActive = false } = {}) {
   const files = readdirSync(directory).filter((file) => file.endsWith('.json')).sort()
   const entries = new Map<string, Chunk>()
 
@@ -41,15 +41,15 @@ export function importContent(db: Database, directory: string, { syncActive = fa
     throw new Error('Нельзя заменить активный набор пустым импортом.')
   }
 
-  db.transaction((tx) => {
+  await db.transaction(async (tx) => {
     for (const { id, ru, en, examples } of entries.values()) {
-      tx.insert(chunks).values({ id, ru, en, examples }).onConflictDoUpdate({
+      await tx.insert(chunks).values({ id, ru, en, examples }).onConflictDoUpdate({
         target: chunks.id,
         set: { ru, en, examples, ...(syncActive ? { active: true } : {}) },
-      }).run()
+      })
     }
     if (syncActive) {
-      tx.update(chunks).set({ active: false }).where(notInArray(chunks.id, [...entries.keys()])).run()
+      await tx.update(chunks).set({ active: false }).where(notInArray(chunks.id, [...entries.keys()]))
     }
   })
 
