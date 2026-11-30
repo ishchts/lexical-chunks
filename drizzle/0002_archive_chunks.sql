@@ -1,0 +1,1 @@
+ALTER TABLE `chunks` ADD `active` integer DEFAULT true NOT NULL;

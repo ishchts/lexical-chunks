@@ -1,4 +1,4 @@
-import { asc, count, eq, isNull, lte, or, sql } from 'drizzle-orm'
+import { and, asc, count, eq, isNull, lte, or, sql } from 'drizzle-orm'
 import Fastify from 'fastify'
 import { ratings, type Rating, type TrainingSnapshot, type TrainingState } from '../shared/training.js'
 import type { Database } from './database.js'
@@ -11,8 +11,11 @@ const dayQuerySchema = {
   properties: { dayStart: { type: 'integer' } },
 }
 
+const activeChunk = eq(chunks.active, true)
+const cardFields = { id: chunks.id, ru: chunks.ru, en: chunks.en, examples: chunks.examples }
+
 function inQueue(now: number) {
-  return or(isNull(progress.chunkId), lte(progress.nextReviewAt, now))
+  return and(activeChunk, or(isNull(progress.chunkId), lte(progress.nextReviewAt, now)))
 }
 
 function getTrainingState(
@@ -23,9 +26,9 @@ function getTrainingState(
     newCount: count(sql`case when ${progress.chunkId} is null then 1 end`),
     dueCount: count(sql`case when ${progress.nextReviewAt} <= ${now} then 1 end`),
     reviewedTodayCount: count(sql`case when ${progress.lastReviewedAt} between ${dayStart} and ${now} then 1 end`),
-  }).from(chunks).leftJoin(progress, eq(progress.chunkId, chunks.id)).get()!
+  }).from(chunks).leftJoin(progress, eq(progress.chunkId, chunks.id)).where(activeChunk).get()!
 
-  const result = db.select({ card: chunks, intervalMs: progress.intervalMs }).from(chunks)
+  const result = db.select({ card: cardFields, intervalMs: progress.intervalMs }).from(chunks)
     .leftJoin(progress, eq(progress.chunkId, chunks.id))
     .where(inQueue(now))
     .orderBy(sql`${progress.nextReviewAt} IS NULL`, asc(progress.nextReviewAt), asc(chunks.id))
@@ -40,6 +43,7 @@ function getTrainingState(
   }
 
   const next = db.select({ at: progress.nextReviewAt }).from(progress)
+    .innerJoin(chunks, eq(progress.chunkId, chunks.id)).where(activeChunk)
     .orderBy(asc(progress.nextReviewAt)).limit(1).get()
   return { card: null, nextReviewAt: next?.at ?? null, stats }
 }
@@ -65,14 +69,14 @@ export function buildApp(db: Database, clock = Date.now) {
   app.get('/api/training/export', (_request, reply) => {
     reply.header('Cache-Control', 'no-store')
     reply.header('Content-Disposition', 'attachment; filename="lexical-chunks.json"')
-    return db.select().from(chunks).orderBy(asc(chunks.id)).all()
+    return db.select(cardFields).from(chunks).where(activeChunk).orderBy(asc(chunks.id)).all()
   })
 
   app.get('/api/training/practice', (_request, reply) => {
     reply.header('Cache-Control', 'no-store')
-    return db.select({ card: chunks }).from(chunks)
+    return db.select(cardFields).from(chunks)
       .innerJoin(progress, eq(progress.chunkId, chunks.id))
-      .orderBy(asc(chunks.id)).all().map(({ card }) => card)
+      .where(activeChunk).orderBy(asc(chunks.id)).all()
   })
 
   app.post<{ Body: { chunkId: string; rating: Rating }; Querystring: DayQuery }>('/api/training/reviews', {
@@ -96,7 +100,7 @@ export function buildApp(db: Database, clock = Date.now) {
         nextReviewAt: progress.nextReviewAt,
       }).from(chunks)
         .leftJoin(progress, eq(progress.chunkId, chunks.id))
-        .where(eq(chunks.id, chunkId))
+        .where(and(eq(chunks.id, chunkId), activeChunk))
         .get()
 
       if (!current) return 404

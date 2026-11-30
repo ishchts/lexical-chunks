@@ -1,0 +1,292 @@
+[
+  {
+    "id": "i-need-to",
+    "ru": "Мне нужно…",
+    "en": "I need to…",
+    "examples": [
+      "I need to buy some food.",
+      "I need to prepare for an interview."
+    ]
+  },
+  {
+    "id": "id-like-to",
+    "ru": "Я хотел бы…",
+    "en": "I'd like to…",
+    "examples": [
+      "I'd like to find a new job.",
+      "I'd like to order some food."
+    ]
+  },
+  {
+    "id": "im-trying-to",
+    "ru": "Я пытаюсь…",
+    "en": "I'm trying to…",
+    "examples": [
+      "I'm trying to improve my English.",
+      "I'm trying to solve this problem."
+    ]
+  },
+  {
+    "id": "im-not-sure-if",
+    "ru": "Я не уверен, что…",
+    "en": "I'm not sure if…",
+    "examples": [
+      "I'm not sure if I have enough time.",
+      "I'm not sure if it's a good idea."
+    ]
+  },
+  {
+    "id": "i-used-to",
+    "ru": "Раньше я…",
+    "en": "I used to…",
+    "examples": [
+      "I used to work in an office.",
+      "I used to go to the gym every day."
+    ]
+  },
+  {
+    "id": "come-up-with",
+    "ru": "Придумать что-либо",
+    "en": "come up with",
+    "examples": [
+      "Can you come up with a better idea?",
+      "She came up with a name for the project."
+    ]
+  },
+  {
+    "id": "find-out",
+    "ru": "Выяснить, узнать",
+    "en": "find out",
+    "examples": [
+      "I'll find out what time the train leaves.",
+      "How did you find out about the concert?"
+    ]
+  },
+  {
+    "id": "get-used-to",
+    "ru": "Привыкнуть к чему-либо",
+    "en": "get used to",
+    "examples": [
+      "I'm getting used to working from home.",
+      "It took me a while to get used to the noise."
+    ]
+  },
+  {
+    "id": "put-off",
+    "ru": "Отложить на потом",
+    "en": "put off",
+    "examples": [
+      "They put off the meeting until Monday.",
+      "I've been putting off calling the dentist."
+    ]
+  },
+  {
+    "id": "run-out-of",
+    "ru": "Остаться без чего-либо",
+    "en": "run out of",
+    "examples": [
+      "We've run out of milk.",
+      "I ran out of time before I could finish."
+    ]
+  },
+  {
+    "id": "make-sure-that",
+    "ru": "Убедиться, что…",
+    "en": "make sure that…",
+    "examples": [
+      "Make sure that the door is locked.",
+      "We need to make sure that the app works on mobile devices.",
+      "I'll make sure that everything is ready before I leave."
+    ]
+  },
+  {
+    "id": "take-care-of",
+    "ru": "Позаботиться о чём-либо / заняться чем-либо",
+    "en": "take care of something",
+    "examples": [
+      "I'll take care of the booking.",
+      "Can you take care of this task?",
+      "I need to take care of a few things before I go out."
+    ]
+  },
+  {
+    "id": "deal-with",
+    "ru": "Справляться с чем-либо / иметь дело с чем-либо",
+    "en": "deal with something",
+    "examples": [
+      "I don't know how to deal with the noise.",
+      "We have to deal with a technical issue.",
+      "I'm trying to figure out how to deal with this problem."
+    ]
+  },
+  {
+    "id": "figure-out-how-to",
+    "ru": "Разобраться, как…",
+    "en": "figure out how to…",
+    "examples": [
+      "I need to figure out how to get there.",
+      "We figured out how to fix the bug.",
+      "I'm trying to figure out how to make the most of my time."
+    ]
+  },
+  {
+    "id": "get-in-touch-with",
+    "ru": "Связаться с кем-либо",
+    "en": "get in touch with someone",
+    "examples": [
+      "I'll get in touch with the hotel.",
+      "You should get in touch with the recruiter.",
+      "I'll get in touch with you as soon as I make a decision."
+    ]
+  },
+  {
+    "id": "end-up-doing",
+    "ru": "В итоге сделать что-либо",
+    "en": "end up doing something",
+    "examples": [
+      "We ended up ordering food.",
+      "I ended up rewriting the whole component.",
+      "Instead of taking a taxi, we ended up walking."
+    ]
+  },
+  {
+    "id": "manage-to",
+    "ru": "Суметь сделать что-либо",
+    "en": "manage to do something",
+    "examples": [
+      "Did you manage to catch the train?",
+      "We managed to finish the task on time.",
+      "Even though I was tired, I managed to get things done."
+    ]
+  },
+  {
+    "id": "be-supposed-to",
+    "ru": "Должен что-либо сделать по плану или правилам",
+    "en": "be supposed to…",
+    "examples": [
+      "We're supposed to check out by noon.",
+      "I'm supposed to join the meeting at ten.",
+      "I was supposed to call her, but I ran out of time."
+    ]
+  },
+  {
+    "id": "be-able-to",
+    "ru": "Мочь / быть в состоянии что-либо сделать",
+    "en": "be able to…",
+    "examples": [
+      "Will you be able to come tomorrow?",
+      "I wasn't able to reproduce the bug.",
+      "I'm trying to improve my English so that I'll be able to speak more confidently."
+    ]
+  },
+  {
+    "id": "have-trouble-doing",
+    "ru": "Испытывать трудности с каким-либо действием",
+    "en": "have trouble doing something",
+    "examples": [
+      "I have trouble falling asleep.",
+      "We're having trouble connecting to the server.",
+      "I used to have trouble speaking English."
+    ]
+  },
+  {
+    "id": "it-takes-me-to",
+    "ru": "Мне требуется …, чтобы …",
+    "en": "It takes me … to …",
+    "examples": [
+      "It takes me twenty minutes to get to the gym.",
+      "It takes me an hour to review the code.",
+      "It took me a while to get used to working remotely."
+    ]
+  },
+  {
+    "id": "be-worth-doing",
+    "ru": "Стоить того, чтобы сделать",
+    "en": "be worth doing",
+    "examples": [
+      "This place is worth visiting.",
+      "It's worth checking the logs.",
+      "Even though it takes time, it's worth learning."
+    ]
+  },
+  {
+    "id": "spend-time-doing",
+    "ru": "Проводить время за каким-либо занятием",
+    "en": "spend time doing something",
+    "examples": [
+      "I spend a lot of time reading.",
+      "We spent the morning fixing bugs.",
+      "I'd rather spend time learning English than watching TV."
+    ]
+  },
+  {
+    "id": "even-though",
+    "ru": "Несмотря на то что…",
+    "en": "even though…",
+    "examples": [
+      "I went out even though it was raining.",
+      "We finished the task even though it was difficult.",
+      "Even though I have trouble speaking English, I keep practicing."
+    ]
+  },
+  {
+    "id": "instead-of-doing",
+    "ru": "Вместо того чтобы что-либо делать",
+    "en": "instead of doing something",
+    "examples": [
+      "We walked instead of taking a taxi.",
+      "Let's fix the bug instead of adding new features.",
+      "Instead of cooking, we ended up ordering food."
+    ]
+  },
+  {
+    "id": "as-long-as",
+    "ru": "При условии, что…",
+    "en": "as long as…",
+    "examples": [
+      "You can stay here as long as you keep the room clean.",
+      "We can release it today as long as the tests pass.",
+      "I don't mind waiting as long as I know what's going on."
+    ]
+  },
+  {
+    "id": "in-case",
+    "ru": "На случай, если…",
+    "en": "in case…",
+    "examples": [
+      "Take an umbrella in case it rains.",
+      "Save a backup in case something goes wrong.",
+      "I'll write down the address in case I run out of mobile data."
+    ]
+  },
+  {
+    "id": "so-that",
+    "ru": "Для того чтобы…",
+    "en": "so that…",
+    "examples": [
+      "I'll leave early so that I don't miss the train.",
+      "We added tests so that we can catch bugs earlier.",
+      "I'm learning English so that I can get in touch with people from other countries."
+    ]
+  },
+  {
+    "id": "at-the-same-time",
+    "ru": "В то же время / одновременно",
+    "en": "at the same time",
+    "examples": [
+      "I was excited and nervous at the same time.",
+      "We can't work on everything at the same time.",
+      "I'd like to save money and make the most of my trip at the same time."
+    ]
+  },
+  {
+    "id": "as-soon-as",
+    "ru": "Как только…",
+    "en": "as soon as…",
+    "examples": [
+      "I'll call you as soon as I get home.",
+      "Let me know as soon as the build is ready.",
+      "I'll get in touch with you as soon as I make a decision."
+    ]
+  }
+]

@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { notInArray } from 'drizzle-orm'
 import type { Chunk } from '../shared/training.js'
 import type { Database } from './database.js'
 import { chunks } from './schema.js'
@@ -16,7 +17,7 @@ function isChunk(value: unknown): value is Chunk {
     && Array.isArray(examples) && examples.length > 0 && examples.every(isNonBlank)
 }
 
-export function importContent(db: Database, directory: string) {
+export function importContent(db: Database, directory: string, { syncActive = false } = {}) {
   const files = readdirSync(directory).filter((file) => file.endsWith('.json')).sort()
   const entries = new Map<string, Chunk>()
 
@@ -36,12 +37,19 @@ export function importContent(db: Database, directory: string) {
     }
   }
 
+  if (syncActive && entries.size === 0) {
+    throw new Error('Нельзя заменить активный набор пустым импортом.')
+  }
+
   db.transaction((tx) => {
     for (const { id, ru, en, examples } of entries.values()) {
       tx.insert(chunks).values({ id, ru, en, examples }).onConflictDoUpdate({
         target: chunks.id,
-        set: { ru, en, examples },
+        set: { ru, en, examples, ...(syncActive ? { active: true } : {}) },
       }).run()
+    }
+    if (syncActive) {
+      tx.update(chunks).set({ active: false }).where(notInArray(chunks.id, [...entries.keys()])).run()
     }
   })
 

@@ -5,6 +5,7 @@ export const chunks = sqliteTable('chunks', {
   ru: text('ru').notNull(),
   en: text('en').notNull(),
   examples: text('examples', { mode: 'json' }).$type<string[]>().notNull(),
+  active: integer('active', { mode: 'boolean' }).notNull().default(true),
 })
 
 export const progress = sqliteTable('progress', {

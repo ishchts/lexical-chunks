@@ -68,6 +68,53 @@ afterEach(async () => {
 })
 
 describe('training API', () => {
+  it('archives missing cards outside the training, statistics and export while retaining their progress', async () => {
+    importCards(first, second)
+    const dayStart = now
+    await review(first.id, 'good', dayStart)
+    await review(second.id, 'again', dayStart)
+    const updated = { ...first, ru: 'Выяснить, узнать' }
+    const replacement: Chunk = { ...second, id: 'work-out', en: 'work out', ru: 'Тренироваться' }
+    const file = join(contentDirectory, 'cards.json')
+    writeFileSync(file, JSON.stringify([updated, replacement]))
+    importContent(db, contentDirectory, { syncActive: true })
+
+    expect((await next(dayStart)).json()).toMatchObject({
+      card: replacement,
+      queueIds: [replacement.id],
+      stats: { totalCount: 2, newCount: 1, dueCount: 0, reviewedTodayCount: 1 },
+    })
+    const getPractice = () => app.inject({ method: 'GET', url: '/api/training/practice' })
+    const getExport = () => app.inject({ method: 'GET', url: '/api/training/export' })
+    expect((await getPractice()).json()).toEqual([updated])
+    expect((await getExport()).json()).toEqual([updated, replacement])
+    await review(replacement.id, 'easy', dayStart)
+
+    expect((await next(dayStart)).json()).toMatchObject({
+      card: null,
+      nextReviewAt: Date.UTC(2026, 0, 2),
+    })
+
+    now += 10_000
+    expect((await review(second.id, 'good', dayStart)).statusCode).toBe(404)
+    writeFileSync(file, JSON.stringify([updated, second, replacement]))
+    importContent(db, contentDirectory)
+    expect((await next(dayStart)).json()).toMatchObject({ card: null, stats: { totalCount: 2 } })
+
+    importContent(db, contentDirectory, { syncActive: true })
+    expect((await next(dayStart)).json()).toMatchObject({
+      card: second,
+      stats: { totalCount: 3, newCount: 0, dueCount: 1, reviewedTodayCount: 3 },
+    })
+  })
+
+  it('refuses to archive the active set when the replacement is empty', async () => {
+    importCards(first)
+    writeFileSync(join(contentDirectory, 'cards.json'), '[]')
+    expect(() => importContent(db, contentDirectory, { syncActive: true })).toThrow()
+    expect((await next()).json()).toMatchObject({ card: first, stats: { totalCount: 1 } })
+  })
+
   it('downloads all cards in the content format, including cards scheduled for later', async () => {
     importCards(second, first)
     await review(first.id, 'again')
