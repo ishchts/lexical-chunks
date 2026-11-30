@@ -11,8 +11,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { buildApp } from '../src/server/app.js'
 import { importContent, seedContent } from '../src/server/content.js'
 import { migrationsFolder } from '../src/server/database.js'
-import { chunks, progress } from '../src/server/schema.js'
-import { transferSqlite } from '../src/server/sqlite-transfer.js'
+import { chunks, progress, sessions, userProgress, users } from '../src/server/schema.js'
+import { claimLegacyProgress, transferSqlite } from '../src/server/sqlite-transfer.js'
 import type { Chunk, Rating } from '../src/shared/training.js'
 
 const first: Chunk = {
@@ -32,6 +32,7 @@ let directory: string
 let contentDirectory: string
 let app: FastifyInstance
 let now: number
+let cookie: string
 const postgres = new PGlite()
 const db = drizzle(postgres)
 
@@ -44,16 +45,21 @@ async function importCards(...cards: Chunk[]) {
   await importContent(db, contentDirectory)
 }
 
-function next(dayStart?: number) {
-  const query = dayStart === undefined ? '' : `?dayStart=${dayStart}`
-  return app.inject({ method: 'GET', url: `/api/training/next${query}` })
+function trainingGet(url: string, credential = cookie) {
+  return app.inject({ method: 'GET', url, headers: { cookie: credential } })
 }
 
-function review(chunkId: string, rating: Rating, dayStart?: number) {
+function next(dayStart?: number, credential = cookie) {
+  const query = dayStart === undefined ? '' : `?dayStart=${dayStart}`
+  return trainingGet(`/api/training/next${query}`, credential)
+}
+
+function review(chunkId: string, rating: Rating, dayStart?: number, credential = cookie) {
   const query = dayStart === undefined ? '' : `?dayStart=${dayStart}`
   return app.inject({
     method: 'POST',
     url: `/api/training/reviews${query}`,
+    headers: { cookie: credential },
     payload: { chunkId, rating },
   })
 }
@@ -65,11 +71,18 @@ beforeAll(async () => {
 afterAll(() => postgres.close())
 
 beforeEach(async () => {
-  await postgres.exec('TRUNCATE TABLE progress, chunks')
+  await postgres.exec('TRUNCATE TABLE sessions, user_progress, users, progress, chunks')
   directory = mkdtempSync(join(tmpdir(), 'lexical-chunks-'))
   contentDirectory = join(directory, 'content')
   mkdirSync(contentDirectory)
   now = Date.UTC(2026, 0, 1)
+  const [user] = await db.insert(users).values({ email: 'learner@example.test', passwordHash: 'unused-in-fixtures' }).returning()
+  const token = randomBytes(32).toString('base64url')
+  await db.insert(sessions).values({
+    tokenHash: createHash('sha256').update(token).digest('hex'),
+    userId: user.id, expiresAt: now + 86_400_000 * 60,
+  })
+  cookie = 'lexical-session=' + token
   start()
 })
 
@@ -89,25 +102,98 @@ describe('training API', () => {
     expect((await next()).json()).toEqual(afterReview)
   })
 
-  it('requires the password for both the UI and API while keeping the health check public', async () => {
-    await app.close()
-    const password = 'local-test:✓'
-    app = buildApp(db, { clock: () => now, password })
+  it('serves the UI publicly and protects every training route with the session', async () => {
     writeFileSync(join(directory, 'index.html'), '<h1>Lexical Chunks</h1>')
     app.register(fastifyStatic, { root: directory })
 
     expect((await app.inject('/healthz')).statusCode).toBe(200)
-    for (const url of ['/', '/api/training/next', '/api/training/practice', '/api/training/export']) {
-      const response = await app.inject(url)
-      expect(response.statusCode).toBe(401)
-      expect(response.headers['www-authenticate']).toContain('Basic')
+    expect((await app.inject('/')).body).toContain('Lexical Chunks')
+    expect((await app.inject('/api/auth/session')).json()).toEqual({ user: null })
+    for (const url of ['/api/training/next', '/api/training/practice', '/api/training/export']) {
+      expect((await app.inject(url)).statusCode).toBe(401)
     }
-    expect((await review(first.id, 'good')).statusCode).toBe(401)
-    const authorization = 'Basic ' + Buffer.from(`lexical:${password}`).toString('base64')
-    expect((await app.inject({ url: '/', headers: { authorization } })).body).toContain('Lexical Chunks')
-    expect((await app.inject({ url: '/api/training/next', headers: { authorization } })).statusCode).toBe(200)
-    const wrong = 'Basic ' + Buffer.from('lexical:wrong').toString('base64')
-    expect((await app.inject({ url: '/api/training/next', headers: { authorization: wrong } })).statusCode).toBe(401)
+    expect((await review(first.id, 'good', undefined, '')).statusCode).toBe(401)
+    expect((await next()).statusCode).toBe(200)
+  })
+
+  it('starts a guest session check without a database lookup', async () => {
+    const unavailable = new Proxy(db, { get() { throw new Error('Guest accessed the database') } })
+    const isolated = buildApp(unavailable)
+    try {
+      expect((await isolated.inject('/api/auth/session')).json()).toEqual({ user: null })
+      expect((await isolated.inject('/api/training/next')).statusCode).toBe(401)
+    } finally {
+      await isolated.close()
+    }
+  })
+
+  it('registers with optional progress, syncs an account across sessions, and isolates other users', async () => {
+    await importCards(first, second)
+    await app.close()
+    app = buildApp(db, { clock: () => now, secureCookies: true })
+    const credentials = { email: 'Personal@example.test', password: 'test-long-passphrase' }
+    const register = await app.inject({
+      method: 'POST', url: '/api/auth/register', payload: {
+        ...credentials,
+        guestProgress: [
+          { chunkId: first.id, intervalMs: 0, nextReviewAt: now + 10_000, lastReviewedAt: now },
+          { chunkId: 'missing', intervalMs: 0, nextReviewAt: now + 10_000, lastReviewedAt: now },
+        ],
+      },
+    })
+    expect(register.statusCode).toBe(201)
+    expect(register.json().user.email).toBe('personal@example.test')
+    const firstSetCookie = String(register.headers['set-cookie'])
+    expect(firstSetCookie).toMatch(/^__Host-lexical-session=.+;.*HttpOnly/)
+    expect(firstSetCookie).toContain('Secure')
+    expect(firstSetCookie).toContain('SameSite=Lax')
+    const personal = firstSetCookie.split(';')[0]
+    const accountRows = await db.select().from(userProgress)
+    expect(accountRows.map(row => row.chunkId)).toEqual([first.id])
+    expect((await next(now, personal)).json().stats).toMatchObject({ newCount: 1, reviewedTodayCount: 1 })
+
+    const invalid = await app.inject({
+      method: 'POST', url: '/api/auth/login', payload: { ...credentials, password: 'incorrect' },
+    })
+    expect(invalid.statusCode).toBe(401)
+    const login = await app.inject({ method: 'POST', url: '/api/auth/login', payload: credentials })
+    expect(login.statusCode).toBe(200)
+    const otherDevice = String(login.headers['set-cookie']).split(';')[0]
+    expect(otherDevice).not.toBe(personal)
+    expect((await review(second.id, 'good', now, otherDevice)).statusCode).toBe(200)
+    expect((await next(now, personal)).json().stats.reviewedTodayCount).toBe(2)
+
+    const other = await app.inject({
+      method: 'POST', url: '/api/auth/register',
+      payload: { ...credentials, email: 'other@example.test' },
+    })
+    expect(other.statusCode).toBe(201)
+    const otherCookie = String(other.headers['set-cookie']).split(';')[0]
+    expect((await next(now, otherCookie)).json().stats).toMatchObject({ newCount: 2, reviewedTodayCount: 0 })
+    expect((await trainingGet('/api/training/practice', otherCookie)).json()).toEqual([])
+
+    const crossSite = await app.inject({
+      method: 'POST', url: '/api/training/reviews',
+      headers: { cookie: personal, origin: 'https://other.example.test' },
+      payload: { chunkId: second.id, rating: 'easy' },
+    })
+    expect(crossSite.statusCode).toBe(403)
+
+    const logout = await app.inject({ method: 'POST', url: '/api/auth/logout', headers: { cookie: personal } })
+    expect(logout.statusCode).toBe(204)
+    expect(String(logout.headers['set-cookie'])).toContain('Max-Age=0')
+    expect((await next(now, personal)).statusCode).toBe(401)
+    expect((await next(now, otherDevice)).statusCode).toBe(200)
+    now += 30 * 86_400_000
+    expect((await next(now, otherDevice)).statusCode).toBe(401)
+  })
+
+  it('rate-limits both account registration and login', async () => {
+    for (const [path, limit] of [['register', 5], ['login', 10]] as const) {
+      const send = () => app.inject({ method: 'POST', url: `/api/auth/${path}`, payload: {} })
+      for (let i = 0; i < limit; i++) expect((await send()).statusCode).toBe(400)
+      expect((await send()).statusCode).toBe(429)
+    }
   })
 
   it('archives missing cards outside the training, statistics and export while retaining their progress', async () => {
@@ -126,8 +212,8 @@ describe('training API', () => {
       queueIds: [replacement.id],
       stats: { totalCount: 2, newCount: 1, dueCount: 0, reviewedTodayCount: 1 },
     })
-    const getPractice = () => app.inject({ method: 'GET', url: '/api/training/practice' })
-    const getExport = () => app.inject({ method: 'GET', url: '/api/training/export' })
+    const getPractice = () => trainingGet('/api/training/practice')
+    const getExport = () => trainingGet('/api/training/export')
     expect((await getPractice()).json()).toEqual([updated])
     expect((await getExport()).json()).toEqual([updated, replacement])
     await review(replacement.id, 'easy', dayStart)
@@ -163,7 +249,7 @@ describe('training API', () => {
     const before = (await next()).json()
     expect(before.queueIds).toEqual([second.id])
 
-    const response = await app.inject({ method: 'GET', url: '/api/training/export' })
+    const response = await trainingGet('/api/training/export')
     expect(response.statusCode).toBe(200)
     expect(response.headers['content-disposition']).toBe('attachment; filename="lexical-chunks.json"')
     expect(response.headers['content-type']).toMatch(/^application\/json/)
@@ -173,7 +259,7 @@ describe('training API', () => {
 
   it('lists only previously reviewed cards for extra practice without changing training state', async () => {
     await importCards(first, second)
-    const getPractice = () => app.inject({ method: 'GET', url: '/api/training/practice' })
+    const getPractice = () => trainingGet('/api/training/practice')
     expect((await getPractice()).json()).toEqual([])
 
     const dayStart = now
@@ -337,6 +423,9 @@ describe('training API', () => {
     const dayStart = now
     now = Date.UTC(2026, 0, 1, 0, 5)
     await transferSqlite(db, legacyFile, join(directory, 'backup.sqlite'))
+    expect((await next(dayStart)).json().stats).toMatchObject({ newCount: 2, reviewedTodayCount: 0 })
+    expect(await claimLegacyProgress(db, 'learner@example.test')).toBe(2)
+    expect(await claimLegacyProgress(db, 'learner@example.test')).toBe(0)
     expect((await next(dayStart)).json()).toMatchObject({
       nextReviewAt: Date.UTC(2026, 0, 1, 0, 10),
       stats: { newCount: 0, dueCount: 0, reviewedTodayCount: 2 },
@@ -367,8 +456,8 @@ describe('training API', () => {
       await importCards(...seed)
       expect((await review(first.id, 'good')).statusCode).toBe(200)
       await expect(transferSqlite(db, legacyFile, join(directory, 'reviewed.sqlite'), seed)).rejects.toThrow('пустая PostgreSQL')
-      expect(await db.select().from(progress)).toHaveLength(1)
-      await db.delete(progress)
+      expect(await db.select().from(userProgress)).toHaveLength(1)
+      await db.delete(userProgress)
       const result = await transferSqlite(db, legacyFile, join(directory, 'backup.sqlite'), seed)
       expect(result).toEqual({ cards: 2, active: 1, progress: 1 })
       expect(await db.select().from(chunks).orderBy(chunks.id)).toEqual([
@@ -384,3 +473,4 @@ describe('training API', () => {
     }
   })
 })
+import { createHash, randomBytes } from 'node:crypto'

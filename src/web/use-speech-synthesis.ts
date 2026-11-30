@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 type SpeechRate = 0.75 | 1
 const language = 'en-US'
@@ -63,11 +63,11 @@ export function useSpeechSynthesis() {
     return player.stop
   }, [player])
 
-  function stop() {
+  const stop = useCallback(() => {
     player?.stop()
     setActiveId(null)
     setFailed(false)
-  }
+  }, [player])
 
   function speak(id: string, text: string) {
     if (!player) return

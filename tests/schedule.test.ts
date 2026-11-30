@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { scheduleReview } from '../src/server/schedule.js'
+import { scheduleReview } from '../src/shared/schedule.js'
 
 const now = Date.UTC(2026, 0, 1)
 

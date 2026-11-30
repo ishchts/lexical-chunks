@@ -6,20 +6,24 @@ import { openDatabase, projectRoot } from './database.js'
 
 const host = process.env.HOST || '127.0.0.1'
 const port = Number(process.env.PORT ?? 3000)
-const password = process.env.APP_PASSWORD
-if ((host !== '127.0.0.1' || process.env.RENDER === 'true') && !password?.trim()) {
-  throw new Error('APP_PASSWORD обязателен для публичного запуска')
-}
+const onRender = process.env.RENDER === 'true'
 if (!Number.isInteger(port) || port < 1 || port > 65_535) {
   throw new Error('PORT должен быть целым числом от 1 до 65535')
 }
 
 const { db, close: closeDatabase } = await openDatabase()
-const app = buildApp(db, { password, closeDatabase })
+const app = buildApp(db, {
+  secureCookies: onRender || host !== '127.0.0.1',
+  trustProxy: onRender ? 1 : undefined,
+  closeDatabase,
+})
 if (process.argv.includes('--serve-web')) {
   app.register(fastifyStatic, {
     root: fileURLToPath(new URL('dist/web/', projectRoot)),
   })
+  for (const page of ['/login', '/register']) {
+    app.get(page, (_request, reply) => reply.header('Cache-Control', 'no-cache').sendFile('index.html'))
+  }
 }
 
 try {

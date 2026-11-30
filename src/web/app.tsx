@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ratings, type Chunk, type Rating, type TrainingSnapshot, type TrainingState } from '../shared/training.js'
+import { ratings, type Account, type Chunk, type Rating, type TrainingSnapshot, type TrainingState } from '../shared/training.js'
 import { formatReviewDelay } from './format-review-delay.js'
 import { watchReviewQueue } from './review-queue-watch.js'
 import { SpeechButton } from './speech-button.js'
 import { createSession, recordReview } from './training-session.js'
+import { accountTraining, exportGuestCards, guestTraining, SessionExpired } from './training-source.js'
 import { useSpeechSynthesis } from './use-speech-synthesis.js'
 
 const ratingStyles = {
@@ -25,18 +26,29 @@ const reviewDate = new Intl.DateTimeFormat('ru', {
   timeStyle: 'short',
 })
 
-function trainingUrl(path: 'next' | 'reviews'): string {
-  const dayStart = new Date().setHours(0, 0, 0, 0)
-  return `/api/training/${path}?dayStart=${dayStart}`
-}
-
-async function fetchNext(signal?: AbortSignal): Promise<TrainingSnapshot> {
-  const response = await fetch(trainingUrl('next'), { signal })
-  if (!response.ok) throw new Error('Failed to load next card')
-  return response.json()
-}
-
 export function App() {
+  const [account, setAccount] = useState<Account | null>()
+  const clearAccount = useCallback(() => setAccount(null), [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch('/api/auth/session', { signal: controller.signal })
+      .then(async response => response.ok ? (await response.json()).user as Account | null : null)
+      .then(user => { if (!controller.signal.aborted) setAccount(user) })
+      .catch(() => { if (!controller.signal.aborted) clearAccount() })
+    return () => controller.abort()
+  }, [clearAccount])
+
+  if (account === undefined) {
+    return <main className="mx-auto max-w-3xl px-4 pt-10 sm:px-8 sm:pt-20">
+      <p role="status">Загружаем тренировку…</p>
+    </main>
+  }
+  return <Training key={account?.id ?? 'guest'} account={account} clearAccount={clearAccount} />
+}
+
+function Training({ account, clearAccount }: { account: Account | null; clearAccount: () => void }) {
+  const source = account ? accountTraining : guestTraining
   const [training, setTraining] = useState<TrainingState>()
   const [session, setSession] = useState(() => createSession([]))
   const [revealed, setRevealed] = useState(false)
@@ -46,11 +58,14 @@ export function App() {
   const [countdown, setCountdown] = useState<number | null>(null)
   const [queueFailed, setQueueFailed] = useState(false)
   const [startingPractice, setStartingPractice] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
   const [practice, setPractice] = useState<{ cards: Chunk[]; index: number } | null>(null)
   const speech = useSpeechSynthesis()
+  const stopSpeech = speech.stop
   const promptRef = useRef<HTMLHeadingElement>(null)
   const answerRef = useRef<HTMLHeadingElement>(null)
   const scheduledCard = training?.card
+  const scheduledId = scheduledCard?.id
   const card = practice ? practice.cards[practice.index] : scheduledCard
   const hasTraining = training !== undefined
   const waiting = scheduledCard === null && !practice && !startingPractice
@@ -69,31 +84,37 @@ export function App() {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetchNext(controller.signal)
+    source.next(controller.signal)
       .then((snapshot) => {
         if (controller.signal.aborted) return
         startQueue(snapshot)
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setError('Не удалось загрузить карточку.')
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return
+        if (error instanceof SessionExpired) clearAccount()
+        else setError('Не удалось загрузить карточку.')
       })
       .finally(() => {
         if (!controller.signal.aborted) setBusy(false)
       })
     return () => controller.abort()
-  }, [loadAttempt, startQueue])
+  }, [loadAttempt, startQueue, source, clearAccount])
 
   useEffect(() => {
     if (!waiting) return
     const controller = new AbortController()
     const stopWatching = watchReviewQueue(document, nextReviewAt, async () => {
       try {
-        const snapshot = await fetchNext(controller.signal)
+        const snapshot = await source.next(controller.signal)
         if (controller.signal.aborted) return
         startQueue(snapshot)
         setQueueFailed(false)
       } catch (error) {
         if (controller.signal.aborted) return
+        if (error instanceof SessionExpired) {
+          clearAccount()
+          return
+        }
         setQueueFailed(true)
         throw error
       }
@@ -102,7 +123,33 @@ export function App() {
       stopWatching()
       controller.abort()
     }
-  }, [waiting, nextReviewAt, startQueue])
+  }, [waiting, nextReviewAt, startQueue, source, clearAccount])
+
+  useEffect(() => {
+    if (!account || !scheduledId || busy || practice) return
+    let controller: AbortController | undefined
+    function refresh() {
+      if (document.visibilityState !== 'visible') return
+      controller?.abort()
+      const current = new AbortController()
+      controller = current
+      source.next(current.signal).then(snapshot => {
+        if (current.signal.aborted) return
+        if (snapshot.card?.id !== scheduledId) {
+          stopSpeech()
+          setRevealed(false)
+        }
+        setTraining(snapshot)
+      }).catch((error: unknown) => {
+        if (!current.signal.aborted && error instanceof SessionExpired) clearAccount()
+      })
+    }
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      controller?.abort()
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [account, scheduledId, busy, practice, source, clearAccount, stopSpeech])
 
   useEffect(() => {
     if (revealed) answerRef.current?.focus()
@@ -114,17 +161,16 @@ export function App() {
     setStartingPractice(true)
     setError('')
     try {
-      const response = await fetch('/api/training/practice')
-      if (!response.ok) throw new Error('Failed to load practice cards')
-      const cards: Chunk[] = await response.json()
+      const cards = await source.practice()
       if (cards.length === 0) {
         setError('Пока нет выражений для дополнительной тренировки.')
         return
       }
       setPractice({ cards, index: 0 })
       setRevealed(false)
-    } catch {
-      setError('Не удалось загрузить дополнительную тренировку.')
+    } catch (error) {
+      if (error instanceof SessionExpired) clearAccount()
+      else setError('Не удалось загрузить дополнительную тренировку.')
     } finally {
       setStartingPractice(false)
     }
@@ -144,33 +190,60 @@ export function App() {
     setBusy(true)
     setError('')
     try {
-      const response = await fetch(trainingUrl('reviews'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chunkId: scheduledCard.id, rating }),
-      })
-      if (response.status === 409) {
-        setTraining(await fetchNext())
+      const snapshot = await source.rate(scheduledCard.id, rating)
+      if (snapshot === null) {
+        setTraining(await source.next())
       } else {
-        if (!response.ok) throw new Error('Failed to save review')
-        setTraining(await response.json())
+        setTraining(snapshot)
         setSession((current) => recordReview(current, scheduledCard.id))
       }
       setRevealed(false)
-    } catch {
-      setError('Не удалось завершить оценку. Попробуйте ещё раз.')
+    } catch (error) {
+      if (error instanceof SessionExpired) clearAccount()
+      else setError('Не удалось завершить оценку. Попробуйте ещё раз.')
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function signOut() {
+    setSigningOut(true)
+    try {
+      const response = await fetch('/api/auth/logout', { method: 'POST' })
+      if (!response.ok) throw new Error('Sign out failed')
+      clearAccount()
+    } catch {
+      setError('Не удалось выйти. Попробуйте ещё раз.')
+    } finally {
+      setSigningOut(false)
     }
   }
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pt-10 pb-12 sm:px-8 sm:pt-20">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3 sm:mb-8">
-        <h1 className="text-lg font-semibold tracking-tight" lang="en">Lexical Chunks</h1>
-        <a className="secondary inline-flex items-center text-sm" href="/api/training/export" download>
-          Экспорт JSON
-        </a>
+        <div className="min-w-0">
+          <h1 className="text-lg font-semibold tracking-tight" lang="en">Lexical Chunks</h1>
+          <p className="truncate text-xs text-stone-600">{account?.email ?? 'Гостевой режим'}</p>
+        </div>
+        <nav aria-label="Аккаунт и экспорт" className="flex flex-wrap items-center gap-2">
+          {account ? (
+            <>
+              <a className="secondary inline-flex items-center text-sm" href="/api/training/export" download>
+                Экспорт JSON
+              </a>
+              <button type="button" className="secondary text-sm" disabled={signingOut} onClick={() => void signOut()}>
+                Выйти
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="secondary text-sm" onClick={exportGuestCards}>Экспорт JSON</button>
+              <a href="/login" className="secondary inline-flex items-center text-sm">Войти</a>
+              <a href="/register" className="primary inline-flex items-center text-sm">Регистрация</a>
+            </>
+          )}
+        </nav>
       </header>
       {training && (
         <div className="mb-5">

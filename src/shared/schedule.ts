@@ -1,4 +1,4 @@
-import type { Rating } from '../shared/training.js'
+import { ratings, type Rating } from './training.js'
 
 const DAY_MS = 86_400_000
 const AGAIN_DELAY_MS = 10_000
@@ -15,4 +15,10 @@ export function scheduleReview(previousIntervalMs: number, rating: Rating, now: 
   }
   const intervalMs = Math.round(intervals[rating])
   return { intervalMs, nextReviewAt: now + intervalMs }
+}
+
+export function reviewDelays(intervalMs: number, now: number): Record<Rating, number> {
+  return Object.fromEntries(ratings.map(rating => [
+    rating, scheduleReview(intervalMs, rating, now).nextReviewAt - now,
+  ])) as Record<Rating, number>
 }

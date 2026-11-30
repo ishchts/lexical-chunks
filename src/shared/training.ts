@@ -8,6 +8,15 @@ export type Chunk = {
   examples: string[]
 }
 
+export type ReviewProgress = {
+  chunkId: string
+  intervalMs: number
+  nextReviewAt: number
+  lastReviewedAt: number
+}
+
+export type Account = { id: string; email: string }
+
 export type TrainingStats = {
   totalCount: number
   newCount: number

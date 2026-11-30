@@ -1,8 +1,8 @@
 import { backup, DatabaseSync } from 'node:sqlite'
-import { sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import type { Chunk } from '../shared/training.js'
 import type { Database } from './database.js'
-import { chunks, progress } from './schema.js'
+import { chunks, progress, userProgress, users } from './schema.js'
 
 function readSnapshot(file: string) {
   const source = new DatabaseSync(file, { readOnly: true })
@@ -56,7 +56,7 @@ export async function transferSqlite(db: Database, sourceFile: string, backupFil
 
   const { cards, reviews } = readSnapshot(backupFile)
   await db.transaction(async (tx) => {
-    await tx.execute(sql`LOCK TABLE ${chunks}, ${progress} IN SHARE ROW EXCLUSIVE MODE`)
+    await tx.execute(sql`LOCK TABLE ${chunks}, ${progress}, ${userProgress} IN SHARE ROW EXCLUSIVE MODE`)
     const existingCards = await tx.select().from(chunks).limit(seed.length + 1)
     if (existingCards.length > 0) {
       const bundled = new Map(seed.map((card) => [card.id, card]))
@@ -66,7 +66,8 @@ export async function transferSqlite(db: Database, sourceFile: string, backupFil
           && JSON.stringify(card.examples) === JSON.stringify(expected.examples)
       })
       const [existingReview] = await tx.select({ id: progress.chunkId }).from(progress).limit(1)
-      if (!onlySeed || existingReview) {
+      const [accountReview] = await tx.select({ id: userProgress.chunkId }).from(userProgress).limit(1)
+      if (!onlySeed || existingReview || accountReview) {
         throw new Error('Для переноса SQLite нужна пустая PostgreSQL или исходный стартовый набор без оценок и изменений.')
       }
       await tx.delete(chunks)
@@ -79,4 +80,21 @@ export async function transferSqlite(db: Database, sourceFile: string, backupFil
     }
   })
   return { cards: cards.length, active: cards.filter((card) => card.active).length, progress: reviews.length }
+}
+
+export async function claimLegacyProgress(db: Database, email: string) {
+  const [user] = await db.select({ id: users.id }).from(users)
+    .where(eq(users.email, email.trim().toLowerCase()))
+  if (!user) throw new Error('Сначала зарегистрируйте аккаунт с этим email.')
+
+  const copied = await db.insert(userProgress).select(
+    db.select({
+      userId: sql<string>`${user.id}::uuid`.as('user_id'),
+      chunkId: progress.chunkId,
+      intervalMs: progress.intervalMs,
+      nextReviewAt: progress.nextReviewAt,
+      lastReviewedAt: progress.lastReviewedAt,
+    }).from(progress),
+  ).onConflictDoNothing().returning({ id: userProgress.chunkId })
+  return copied.length
 }
