@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    @apply min-h-screen bg-stone-100 text-stone-950 antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-4 outline-green-700;
+  }
+
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+}
+
+@layer components {
+  .primary,
+  .rating {
+    @apply min-h-11 cursor-pointer rounded-lg px-4 py-2 font-medium transition-colors
+      disabled:cursor-default disabled:opacity-60 motion-reduce:transition-none;
+  }
+
+  .primary {
+    @apply bg-green-900 text-white enabled:hover:bg-green-800;
+  }
+
+  .rating {
+    @apply border border-stone-300 bg-white enabled:hover:border-green-700 enabled:hover:bg-green-50;
+  }
+}

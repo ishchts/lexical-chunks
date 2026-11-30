@@ -1,0 +1,16 @@
+# Dependencies, build output, and test artifacts
+node_modules/
+/dist/
+/coverage/
+/.playwright-mcp/
+*.tsbuildinfo
+
+# Local database and environment
+/data/
+.env
+.env.*
+!.env.example
+
+# Logs and OS metadata
+npm-debug.log*
+.DS_Store

@@ -1,0 +1,92 @@
+[
+  {
+    "id": "look-forward-to",
+    "ru": "Ждать с нетерпением",
+    "en": "look forward to",
+    "examples": [
+      "I'm looking forward to seeing you on Friday.",
+      "We're looking forward to the holidays."
+    ]
+  },
+  {
+    "id": "find-out",
+    "ru": "Выяснить, узнать",
+    "en": "find out",
+    "examples": [
+      "I'll find out what time the train leaves.",
+      "How did you find out about the concert?"
+    ]
+  },
+  {
+    "id": "run-out-of",
+    "ru": "Остаться без чего-либо",
+    "en": "run out of",
+    "examples": [
+      "We've run out of milk.",
+      "I ran out of time before I could finish."
+    ]
+  },
+  {
+    "id": "put-off",
+    "ru": "Отложить на потом",
+    "en": "put off",
+    "examples": [
+      "They put off the meeting until Monday.",
+      "I've been putting off calling the dentist."
+    ]
+  },
+  {
+    "id": "get-used-to",
+    "ru": "Привыкнуть к чему-либо",
+    "en": "get used to",
+    "examples": [
+      "I'm getting used to working from home.",
+      "It took me a while to get used to the noise."
+    ]
+  },
+  {
+    "id": "take-something-into-account",
+    "ru": "Принять что-либо во внимание",
+    "en": "take something into account",
+    "examples": [
+      "We need to take the weather into account.",
+      "Did you take the delivery cost into account?"
+    ]
+  },
+  {
+    "id": "make-up-your-mind",
+    "ru": "Принять решение, определиться",
+    "en": "make up your mind",
+    "examples": [
+      "Have you made up your mind about the trip?",
+      "I can't make up my mind which book to buy."
+    ]
+  },
+  {
+    "id": "come-up-with",
+    "ru": "Придумать что-либо",
+    "en": "come up with",
+    "examples": [
+      "Can you come up with a better idea?",
+      "She came up with a name for the project."
+    ]
+  },
+  {
+    "id": "it-depends-on",
+    "ru": "Это зависит от…",
+    "en": "it depends on",
+    "examples": [
+      "It depends on how much time we have.",
+      "It depends on the weather."
+    ]
+  },
+  {
+    "id": "as-far-as-i-know",
+    "ru": "Насколько мне известно",
+    "en": "as far as I know",
+    "examples": [
+      "As far as I know, the shop is open on Sundays.",
+      "As far as I know, she hasn't replied yet."
+    ]
+  }
+]
