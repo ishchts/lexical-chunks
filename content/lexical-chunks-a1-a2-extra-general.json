@@ -1,0 +1,272 @@
+[
+  {
+    "id": "take-some-time",
+    "ru": "Занять некоторое время",
+    "en": "take some time",
+    "examples": [
+      "It may take some time.",
+      "Learning a language takes some time."
+    ]
+  },
+  {
+    "id": "have-enough-time",
+    "ru": "Иметь достаточно времени",
+    "en": "have enough time",
+    "examples": [
+      "Do we have enough time?",
+      "I don't have enough time today."
+    ]
+  },
+  {
+    "id": "make-a-decision",
+    "ru": "Принять решение",
+    "en": "make a decision",
+    "examples": [
+      "I need to make a decision.",
+      "Let's make a decision tomorrow."
+    ]
+  },
+  {
+    "id": "change-my-mind",
+    "ru": "Передумать",
+    "en": "change my mind",
+    "examples": [
+      "I might change my mind.",
+      "I don't want to change my mind."
+    ]
+  },
+  {
+    "id": "make-a-mistake",
+    "ru": "Допустить ошибку",
+    "en": "make a mistake",
+    "examples": [
+      "Everyone can make a mistake.",
+      "I'm afraid to make a mistake."
+    ]
+  },
+  {
+    "id": "do-my-best",
+    "ru": "Сделать всё возможное",
+    "en": "do my best",
+    "examples": [
+      "I'll do my best.",
+      "I always try to do my best."
+    ]
+  },
+  {
+    "id": "try-again",
+    "ru": "Попробовать снова",
+    "en": "try again",
+    "examples": [
+      "I'd like to try again.",
+      "We can try again tomorrow."
+    ]
+  },
+  {
+    "id": "find-a-way-to",
+    "ru": "Найти способ…",
+    "en": "find a way to…",
+    "examples": [
+      "We need to find a way to help.",
+      "I'll find a way to get there."
+    ]
+  },
+  {
+    "id": "find-out",
+    "ru": "Выяснить, узнать",
+    "en": "find out",
+    "examples": [
+      "I want to find out more.",
+      "Let's find out what happened."
+    ]
+  },
+  {
+    "id": "wait-for",
+    "ru": "Ждать…",
+    "en": "wait for…",
+    "examples": [
+      "I'm waiting for a friend.",
+      "We need to wait for the bus."
+    ]
+  },
+  {
+    "id": "talk-about",
+    "ru": "Говорить о…",
+    "en": "talk about…",
+    "examples": [
+      "I'd like to talk about it.",
+      "We often talk about our plans."
+    ]
+  },
+  {
+    "id": "think-about",
+    "ru": "Думать о…",
+    "en": "think about…",
+    "examples": [
+      "I need to think about it.",
+      "What are you thinking about?"
+    ]
+  },
+  {
+    "id": "ask-someone-about",
+    "ru": "Спросить кого-либо о…",
+    "en": "ask someone about…",
+    "examples": [
+      "I'll ask him about it.",
+      "Can I ask you about your plans?"
+    ]
+  },
+  {
+    "id": "look-at",
+    "ru": "Посмотреть на…",
+    "en": "look at…",
+    "examples": [
+      "Can you look at this?",
+      "I want to look at the menu."
+    ]
+  },
+  {
+    "id": "look-after",
+    "ru": "Присматривать за…",
+    "en": "look after…",
+    "examples": [
+      "I need to look after my dog.",
+      "She looks after her brother."
+    ]
+  },
+  {
+    "id": "get-ready-for",
+    "ru": "Подготовиться к…",
+    "en": "get ready for…",
+    "examples": [
+      "I need to get ready for work.",
+      "We're getting ready for the trip."
+    ]
+  },
+  {
+    "id": "get-something-done",
+    "ru": "Сделать что-либо, довести до конца",
+    "en": "get something done",
+    "examples": [
+      "I need to get something done today.",
+      "Let's get it done now."
+    ]
+  },
+  {
+    "id": "have-a-problem-with",
+    "ru": "Иметь проблему с…",
+    "en": "have a problem with…",
+    "examples": [
+      "I have a problem with my phone.",
+      "Do you have a problem with this?"
+    ]
+  },
+  {
+    "id": "be-good-at",
+    "ru": "Хорошо уметь что-либо",
+    "en": "be good at…",
+    "examples": [
+      "She's good at cooking.",
+      "I'm not good at this."
+    ]
+  },
+  {
+    "id": "be-ready-to",
+    "ru": "Быть готовым…",
+    "en": "be ready to…",
+    "examples": [
+      "I'm ready to go.",
+      "Are you ready to start?"
+    ]
+  },
+  {
+    "id": "be-afraid-of",
+    "ru": "Бояться чего-либо",
+    "en": "be afraid of…",
+    "examples": [
+      "I'm afraid of dogs.",
+      "Don't be afraid of making mistakes."
+    ]
+  },
+  {
+    "id": "be-late-for",
+    "ru": "Опаздывать на…",
+    "en": "be late for…",
+    "examples": [
+      "I don't want to be late for work.",
+      "He was late for the meeting."
+    ]
+  },
+  {
+    "id": "make-plans",
+    "ru": "Строить планы",
+    "en": "make plans",
+    "examples": [
+      "Let's make plans for tomorrow.",
+      "I don't want to make plans yet."
+    ]
+  },
+  {
+    "id": "in-a-hurry",
+    "ru": "В спешке",
+    "en": "in a hurry",
+    "examples": [
+      "I'm in a hurry.",
+      "Are you in a hurry?"
+    ]
+  },
+  {
+    "id": "right-now",
+    "ru": "Прямо сейчас",
+    "en": "right now",
+    "examples": [
+      "I can't talk right now.",
+      "I need to leave right now."
+    ]
+  },
+  {
+    "id": "a-little-bit",
+    "ru": "Немного",
+    "en": "a little bit",
+    "examples": [
+      "I'm a little bit tired.",
+      "Can you wait a little bit?"
+    ]
+  },
+  {
+    "id": "for-a-while",
+    "ru": "Некоторое время",
+    "en": "for a while",
+    "examples": [
+      "I'd like to stay here for a while.",
+      "Let's sit here for a while."
+    ]
+  },
+  {
+    "id": "one-more-time",
+    "ru": "Ещё один раз",
+    "en": "one more time",
+    "examples": [
+      "Can you say that one more time?",
+      "Let's try one more time."
+    ]
+  },
+  {
+    "id": "at-least",
+    "ru": "По крайней мере, как минимум",
+    "en": "at least",
+    "examples": [
+      "I need at least an hour.",
+      "Try to walk at least once a day."
+    ]
+  },
+  {
+    "id": "for-example",
+    "ru": "Например",
+    "en": "for example",
+    "examples": [
+      "We can go somewhere, for example, to the park.",
+      "I like fruit, for example, apples."
+    ]
+  }
+]

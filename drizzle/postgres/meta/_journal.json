@@ -22,6 +22,13 @@
       "when": 1796049146082,
       "tag": "0002_activate_a1_a2",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796052625903,
+      "tag": "0003_add_a1_a2_general",
+      "breakpoints": true
     }
   ]
 }

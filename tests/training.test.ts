@@ -94,20 +94,21 @@ afterEach(async () => {
 
 describe('training API', () => {
   it('seeds a fresh deployment once and leaves training data intact on restart', async () => {
-    expect(await seedContent(db)).toBe(60)
+    expect(await seedContent(db)).toBe(90)
     const initial = (await next()).json()
-    expect(initial.stats).toEqual({ totalCount: 60, newCount: 60, dueCount: 0, reviewedTodayCount: 0 })
+    expect(initial.stats).toEqual({ totalCount: 90, newCount: 90, dueCount: 0, reviewedTodayCount: 0 })
     expect((await review(initial.card.id, 'good')).statusCode).toBe(200)
     const afterReview = (await next()).json()
     expect(await seedContent(db)).toBe(0)
     expect((await next()).json()).toEqual(afterReview)
   })
 
-  it('activates the A1–A2 deck on upgrade and preserves personal progress by card ID', async () => {
-    const deck = readContent(bundledContent)
+  it('activates and expands the A1–A2 deck on upgrade while preserving personal progress', async () => {
+    const baseContent = new URL('../content/lexical-chunks-a1-a2.json', import.meta.url)
+    const deck: Chunk[] = JSON.parse(readFileSync(baseContent, 'utf8'))
     const retained = deck.find(card => card.id === 'i-need-to')!
     const returning = deck.find(card => card.id === 'it-depends-on')!
-    await importCards({ ...retained, ru: 'Старый перевод' }, returning, first)
+    await importCards({ ...retained, ru: 'Старый перевод' }, returning, first, second)
     for (const card of [retained, returning, first]) {
       expect((await review(card.id, 'good', now)).statusCode).toBe(200)
     }
@@ -125,6 +126,19 @@ describe('training API', () => {
       .toEqual({ totalCount: 60, newCount: 58, dueCount: 0, reviewedTodayCount: 2 })
     expect(await db.select().from(userProgress).orderBy(userProgress.chunkId)).toEqual(before)
     expect(await db.select({ active: chunks.active }).from(chunks).where(eq(chunks.id, first.id)))
+      .toEqual([{ active: false }])
+
+    const generalMigration = new URL('../drizzle/postgres/0003_add_a1_a2_general.sql', import.meta.url)
+    await postgres.exec(readFileSync(generalMigration, 'utf8'))
+
+    const expanded: Chunk[] = (await trainingGet('/api/training/export')).json()
+    expect(expanded).toHaveLength(90)
+    expect(Object.fromEntries(expanded.map(card => [card.id, card])))
+      .toEqual(Object.fromEntries(readContent(bundledContent).map(card => [card.id, card])))
+    expect((await next(now)).json().stats)
+      .toEqual({ totalCount: 90, newCount: 87, dueCount: 0, reviewedTodayCount: 3 })
+    expect(await db.select().from(userProgress).orderBy(userProgress.chunkId)).toEqual(before)
+    expect(await db.select({ active: chunks.active }).from(chunks).where(eq(chunks.id, second.id)))
       .toEqual([{ active: false }])
   })
 

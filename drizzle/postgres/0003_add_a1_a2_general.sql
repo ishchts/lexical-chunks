@@ -1,0 +1,38 @@
+-- Дополняем активный набор, сохраняя прогресс по ID карточки.
+INSERT INTO "chunks" ("id", "ru", "en", "examples", "active")
+VALUES
+  ('take-some-time', 'Занять некоторое время', 'take some time', '["It may take some time.","Learning a language takes some time."]'::jsonb, true),
+  ('have-enough-time', 'Иметь достаточно времени', 'have enough time', '["Do we have enough time?","I don''t have enough time today."]'::jsonb, true),
+  ('make-a-decision', 'Принять решение', 'make a decision', '["I need to make a decision.","Let''s make a decision tomorrow."]'::jsonb, true),
+  ('change-my-mind', 'Передумать', 'change my mind', '["I might change my mind.","I don''t want to change my mind."]'::jsonb, true),
+  ('make-a-mistake', 'Допустить ошибку', 'make a mistake', '["Everyone can make a mistake.","I''m afraid to make a mistake."]'::jsonb, true),
+  ('do-my-best', 'Сделать всё возможное', 'do my best', '["I''ll do my best.","I always try to do my best."]'::jsonb, true),
+  ('try-again', 'Попробовать снова', 'try again', '["I''d like to try again.","We can try again tomorrow."]'::jsonb, true),
+  ('find-a-way-to', 'Найти способ…', 'find a way to…', '["We need to find a way to help.","I''ll find a way to get there."]'::jsonb, true),
+  ('find-out', 'Выяснить, узнать', 'find out', '["I want to find out more.","Let''s find out what happened."]'::jsonb, true),
+  ('wait-for', 'Ждать…', 'wait for…', '["I''m waiting for a friend.","We need to wait for the bus."]'::jsonb, true),
+  ('talk-about', 'Говорить о…', 'talk about…', '["I''d like to talk about it.","We often talk about our plans."]'::jsonb, true),
+  ('think-about', 'Думать о…', 'think about…', '["I need to think about it.","What are you thinking about?"]'::jsonb, true),
+  ('ask-someone-about', 'Спросить кого-либо о…', 'ask someone about…', '["I''ll ask him about it.","Can I ask you about your plans?"]'::jsonb, true),
+  ('look-at', 'Посмотреть на…', 'look at…', '["Can you look at this?","I want to look at the menu."]'::jsonb, true),
+  ('look-after', 'Присматривать за…', 'look after…', '["I need to look after my dog.","She looks after her brother."]'::jsonb, true),
+  ('get-ready-for', 'Подготовиться к…', 'get ready for…', '["I need to get ready for work.","We''re getting ready for the trip."]'::jsonb, true),
+  ('get-something-done', 'Сделать что-либо, довести до конца', 'get something done', '["I need to get something done today.","Let''s get it done now."]'::jsonb, true),
+  ('have-a-problem-with', 'Иметь проблему с…', 'have a problem with…', '["I have a problem with my phone.","Do you have a problem with this?"]'::jsonb, true),
+  ('be-good-at', 'Хорошо уметь что-либо', 'be good at…', '["She''s good at cooking.","I''m not good at this."]'::jsonb, true),
+  ('be-ready-to', 'Быть готовым…', 'be ready to…', '["I''m ready to go.","Are you ready to start?"]'::jsonb, true),
+  ('be-afraid-of', 'Бояться чего-либо', 'be afraid of…', '["I''m afraid of dogs.","Don''t be afraid of making mistakes."]'::jsonb, true),
+  ('be-late-for', 'Опаздывать на…', 'be late for…', '["I don''t want to be late for work.","He was late for the meeting."]'::jsonb, true),
+  ('make-plans', 'Строить планы', 'make plans', '["Let''s make plans for tomorrow.","I don''t want to make plans yet."]'::jsonb, true),
+  ('in-a-hurry', 'В спешке', 'in a hurry', '["I''m in a hurry.","Are you in a hurry?"]'::jsonb, true),
+  ('right-now', 'Прямо сейчас', 'right now', '["I can''t talk right now.","I need to leave right now."]'::jsonb, true),
+  ('a-little-bit', 'Немного', 'a little bit', '["I''m a little bit tired.","Can you wait a little bit?"]'::jsonb, true),
+  ('for-a-while', 'Некоторое время', 'for a while', '["I''d like to stay here for a while.","Let''s sit here for a while."]'::jsonb, true),
+  ('one-more-time', 'Ещё один раз', 'one more time', '["Can you say that one more time?","Let''s try one more time."]'::jsonb, true),
+  ('at-least', 'По крайней мере, как минимум', 'at least', '["I need at least an hour.","Try to walk at least once a day."]'::jsonb, true),
+  ('for-example', 'Например', 'for example', '["We can go somewhere, for example, to the park.","I like fruit, for example, apples."]'::jsonb, true)
+ON CONFLICT ("id") DO UPDATE SET
+  "ru" = EXCLUDED."ru",
+  "en" = EXCLUDED."en",
+  "examples" = EXCLUDED."examples",
+  "active" = true;
