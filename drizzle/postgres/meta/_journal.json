@@ -29,6 +29,13 @@
       "when": 1796052625903,
       "tag": "0003_add_a1_a2_general",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796134033804,
+      "tag": "0004_audio_calls",
+      "breakpoints": true
     }
   ]
 }

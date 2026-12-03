@@ -6,6 +6,7 @@ import { SpeechButton } from './speech-button.js'
 import { createSession, recordReview } from './training-session.js'
 import { accountTraining, exportGuestCards, guestTraining, SessionExpired } from './training-source.js'
 import { useSpeechSynthesis } from './use-speech-synthesis.js'
+import { Partners } from './partners.js'
 
 const ratingStyles = {
   again: { label: 'Не помню', tone: 'red' },
@@ -62,6 +63,11 @@ function Training({ account, clearAccount }: { account: Account | null; clearAcc
   const [practice, setPractice] = useState<{ cards: Chunk[]; index: number } | null>(null)
   const speech = useSpeechSynthesis()
   const stopSpeech = speech.stop
+  const [speechLocked, setSpeechLocked] = useState(false)
+  const lockSpeech = useCallback((locked: boolean) => {
+    if (locked) stopSpeech()
+    setSpeechLocked(locked)
+  }, [stopSpeech])
   const promptRef = useRef<HTMLHeadingElement>(null)
   const answerRef = useRef<HTMLHeadingElement>(null)
   const scheduledCard = training?.card
@@ -245,6 +251,7 @@ function Training({ account, clearAccount }: { account: Account | null; clearAcc
           )}
         </nav>
       </header>
+      {account && <Partners sessionExpired={clearAccount} speechLock={lockSpeech} />}
       {training && (
         <div className="mb-5">
           <dl className="grid grid-cols-2 gap-2 border-b border-stone-200 pb-4 sm:grid-cols-4 sm:gap-6">
@@ -289,14 +296,14 @@ function Training({ account, clearAccount }: { account: Account | null; clearAcc
                     </h3>
                     {speech.supported && (
                       <SpeechButton label="Озвучить выражение" active={speech.activeId === 'expression'}
-                                    disabled={busy} onClick={() => speech.speak('expression', card.en)} />
+                                    disabled={busy || speechLocked} onClick={() => speech.speak('expression', card.en)} />
                     )}
                   </div>
                   {speech.supported && (
                     <label className="flex items-center gap-2 text-xs text-stone-700">
                       Скорость
                       <select className="min-h-9 rounded-md border border-stone-300 bg-white px-2 text-sm"
-                              value={speech.rate} disabled={busy}
+                              value={speech.rate} disabled={busy || speechLocked}
                               onChange={(event) => speech.setRate(event.target.value === '0.75' ? 0.75 : 1)}>
                         <option value={0.75}>0.75×</option>
                         <option value={1}>1×</option>
@@ -310,7 +317,7 @@ function Training({ account, clearAccount }: { account: Account | null; clearAcc
                       <span>{example}</span>
                       {speech.supported && (
                         <SpeechButton label={`Озвучить пример ${index + 1}`} active={speech.activeId === `example-${index}`}
-                                      disabled={busy} onClick={() => speech.speak(`example-${index}`, example)} />
+                                      disabled={busy || speechLocked} onClick={() => speech.speak(`example-${index}`, example)} />
                       )}
                     </li>
                   ))}

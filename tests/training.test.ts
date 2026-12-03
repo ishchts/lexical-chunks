@@ -72,7 +72,7 @@ beforeAll(async () => {
 afterAll(() => postgres.close())
 
 beforeEach(async () => {
-  await postgres.exec('TRUNCATE TABLE sessions, user_progress, users, progress, chunks')
+  await postgres.exec('TRUNCATE TABLE sessions, user_blocks, user_progress, users, progress, chunks')
   directory = mkdtempSync(join(tmpdir(), 'lexical-chunks-'))
   contentDirectory = join(directory, 'content')
   mkdirSync(contentDirectory)

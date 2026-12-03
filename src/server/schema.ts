@@ -1,4 +1,6 @@
-import { bigint, boolean, index, jsonb, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
+import { bigint, boolean, check, index, jsonb, pgTable, primaryKey, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import type { EnglishLevel } from '../shared/calls.js'
 
 export const chunks = pgTable('chunks', {
   id: text('id').primaryKey(),
@@ -19,7 +21,22 @@ export const users = pgTable('users', {
   id: uuid('id').defaultRandom().primaryKey(),
   email: text('email').notNull().unique(),
   passwordHash: text('password_hash').notNull(),
-})
+  nickname: text('nickname'),
+  englishLevel: text('english_level').$type<EnglishLevel>(),
+}, table => [
+  uniqueIndex('users_nickname_unique').on(sql`lower(${table.nickname})`),
+  check('users_nickname_valid', sql`${table.nickname} IS NULL OR ${table.nickname} ~ '^[A-Za-z0-9_]{3,24}$'`),
+  check('users_english_level_valid', sql`${table.englishLevel} IS NULL OR ${table.englishLevel} IN ('A1', 'A2', 'B1', 'B2', 'C1', 'C2')`),
+])
+
+export const userBlocks = pgTable('user_blocks', {
+  blockerId: uuid('blocker_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  blockedId: uuid('blocked_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+}, table => [
+  primaryKey({ columns: [table.blockerId, table.blockedId] }),
+  index('user_blocks_blocked_id').on(table.blockedId),
+  check('user_blocks_not_self', sql`${table.blockerId} <> ${table.blockedId}`),
+])
 
 export const sessions = pgTable('sessions', {
   tokenHash: text('token_hash').primaryKey(),

@@ -49,5 +49,5 @@ export function createSessions(db: Database, secureCookies: boolean, clock: () =
     reply.clearCookie(cookieName, cookieOptions)
   }
 
-  return { readAccount, issueSession, setSessionCookie, revokeSession }
+  return { readAccount, issueSession, setSessionCookie, revokeSession, sessionHash }
 }

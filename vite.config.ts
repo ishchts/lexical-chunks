@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => ({
     host: '127.0.0.1',
     port: 5173,
     strictPort: true,
-    proxy: { '/api': `http://127.0.0.1:${loadEnv(mode, process.cwd(), 'PORT').PORT || 3000}` },
+    proxy: { '/api': { target: `http://127.0.0.1:${loadEnv(mode, process.cwd(), 'PORT').PORT || 3000}`, ws: true } },
   },
   build: { outDir: 'dist/web' },
 }))

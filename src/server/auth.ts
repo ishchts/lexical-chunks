@@ -42,7 +42,7 @@ function authBody(minPassword: number, register = false) {
   }
 }
 
-export function registerAuth(app: FastifyInstance, db: Database, secureCookies: boolean, clock: () => number) {
+export function registerAuth(app: FastifyInstance, db: Database, secureCookies: boolean, clock: () => number, onSessionRevoked: (request: FastifyRequest) => void = () => {}) {
   const { readAccount, issueSession, setSessionCookie, revokeSession } = createSessions(db, secureCookies, clock)
   const accountFields = { id: users.id, email: users.email }
 
@@ -76,6 +76,7 @@ export function registerAuth(app: FastifyInstance, db: Database, secureCookies: 
         return { user, token: await issueSession(tx, user.id, request) }
       })
       if (!result) return reply.code(409).send({ message: 'Account already exists' })
+      onSessionRevoked(request)
       return setSessionCookie(reply, result.token).code(201).send({ user: result.user })
     })
 
@@ -89,11 +90,13 @@ export function registerAuth(app: FastifyInstance, db: Database, secureCookies: 
       if (!record || !ok) return reply.code(401).send({ message: 'Invalid credentials' })
 
       const token = await db.transaction(tx => issueSession(tx, record.id, request))
+      onSessionRevoked(request)
       return setSessionCookie(reply, token).send({ user: { id: record.id, email: record.email } })
     })
 
     auth.post('/api/auth/logout', async (request, reply) => {
       await revokeSession(request, reply)
+      onSessionRevoked(request)
       return reply.code(204).send()
     })
   })
