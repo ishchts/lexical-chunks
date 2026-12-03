@@ -94,9 +94,9 @@ afterEach(async () => {
 
 describe('training API', () => {
   it('seeds a fresh deployment once and leaves training data intact on restart', async () => {
-    expect(await seedContent(db)).toBe(90)
+    expect(await seedContent(db)).toBe(109)
     const initial = (await next()).json()
-    expect(initial.stats).toEqual({ totalCount: 90, newCount: 90, dueCount: 0, reviewedTodayCount: 0 })
+    expect(initial.stats).toEqual({ totalCount: 109, newCount: 109, dueCount: 0, reviewedTodayCount: 0 })
     expect((await review(initial.card.id, 'good')).statusCode).toBe(200)
     const afterReview = (await next()).json()
     expect(await seedContent(db)).toBe(0)
@@ -106,10 +106,16 @@ describe('training API', () => {
   it('activates and expands the A1–A2 deck on upgrade while preserving personal progress', async () => {
     const baseContent = new URL('../content/lexical-chunks-a1-a2.json', import.meta.url)
     const deck: Chunk[] = JSON.parse(readFileSync(baseContent, 'utf8'))
+    const generalContent = new URL('../content/lexical-chunks-a1-a2-extra-general.json', import.meta.url)
+    const general: Chunk[] = JSON.parse(readFileSync(generalContent, 'utf8'))
+    const conversationContent = new URL('../content/lexical-chunks-a1-a2-conversation.json', import.meta.url)
+    const conversation: Chunk[] = JSON.parse(readFileSync(conversationContent, 'utf8'))
+    const restoredIds = ['i-dont-mind', 'id-rather', 'im-used-to', 'come-up-with', 'at-the-same-time']
+    const restored = restoredIds.map(id => conversation.find(card => card.id === id)!)
     const retained = deck.find(card => card.id === 'i-need-to')!
     const returning = deck.find(card => card.id === 'it-depends-on')!
-    await importCards({ ...retained, ru: 'Старый перевод' }, returning, first, second)
-    for (const card of [retained, returning, first]) {
+    await importCards({ ...retained, ru: 'Старый перевод' }, returning, first, second, ...restored)
+    for (const card of [retained, returning, first, ...restored]) {
       expect((await review(card.id, 'good', now)).statusCode).toBe(200)
     }
     await db.update(chunks).set({ active: false }).where(eq(chunks.id, returning.id))
@@ -134,9 +140,20 @@ describe('training API', () => {
     const expanded: Chunk[] = (await trainingGet('/api/training/export')).json()
     expect(expanded).toHaveLength(90)
     expect(Object.fromEntries(expanded.map(card => [card.id, card])))
-      .toEqual(Object.fromEntries(readContent(bundledContent).map(card => [card.id, card])))
+      .toEqual(Object.fromEntries([...deck, ...general].map(card => [card.id, card])))
     expect((await next(now)).json().stats)
       .toEqual({ totalCount: 90, newCount: 87, dueCount: 0, reviewedTodayCount: 3 })
+    expect(await db.select().from(userProgress).orderBy(userProgress.chunkId)).toEqual(before)
+
+    const conversationMigration = new URL('../drizzle/postgres/0005_add_a1_a2_conversation.sql', import.meta.url)
+    await postgres.exec(readFileSync(conversationMigration, 'utf8'))
+
+    const complete: Chunk[] = (await trainingGet('/api/training/export')).json()
+    expect(complete).toHaveLength(109)
+    expect(Object.fromEntries(complete.map(card => [card.id, card])))
+      .toEqual(Object.fromEntries(readContent(bundledContent).map(card => [card.id, card])))
+    expect((await next(now)).json().stats)
+      .toEqual({ totalCount: 109, newCount: 101, dueCount: 0, reviewedTodayCount: 8 })
     expect(await db.select().from(userProgress).orderBy(userProgress.chunkId)).toEqual(before)
     expect(await db.select({ active: chunks.active }).from(chunks).where(eq(chunks.id, second.id)))
       .toEqual([{ active: false }])

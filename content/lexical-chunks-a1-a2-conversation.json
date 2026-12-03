@@ -1,0 +1,174 @@
+[
+  {
+    "id": "hows-it-going",
+    "ru": "Как дела?",
+    "en": "How's it going?",
+    "examples": [
+      "Hey, Maya! How's it going?",
+      "How's it going with your new job?"
+    ]
+  },
+  {
+    "id": "how-do-you-like-it-so-far",
+    "ru": "Как тебе пока?",
+    "en": "How do you like it so far?",
+    "examples": [
+      "You've been here a week. How do you like it so far?",
+      "You're halfway through the book. How do you like it so far?"
+    ]
+  },
+  {
+    "id": "have-you-ever",
+    "ru": "Ты когда-нибудь…?",
+    "en": "Have you ever…?",
+    "examples": [
+      "Have you ever been to London?",
+      "Have you ever tried sushi?"
+    ]
+  },
+  {
+    "id": "im-just-wondering-if",
+    "ru": "Мне просто интересно, … ли…",
+    "en": "I'm just wondering if…",
+    "examples": [
+      "I'm just wondering if you're free tomorrow.",
+      "I'm just wondering if I can pay by card."
+    ]
+  },
+  {
+    "id": "you-mean",
+    "ru": "Ты имеешь в виду…?",
+    "en": "You mean…?",
+    "examples": [
+      "You mean we have to leave now?",
+      "You mean this seat is free?"
+    ]
+  },
+  {
+    "id": "i-got-it",
+    "ru": "Понял!",
+    "en": "I got it!",
+    "examples": [
+      "I got it! I need to restart the app.",
+      "Thanks for explaining. I got it!"
+    ]
+  },
+  {
+    "id": "sorry-to-hear-that",
+    "ru": "Жаль это слышать.",
+    "en": "Sorry to hear that.",
+    "examples": [
+      "You missed your flight? Sorry to hear that.",
+      "Sorry to hear that you're feeling sick."
+    ]
+  },
+  {
+    "id": "for-now",
+    "ru": "Пока что",
+    "en": "for now",
+    "examples": [
+      "Let's leave it here for now.",
+      "I'm working from home for now."
+    ]
+  },
+  {
+    "id": "because-of",
+    "ru": "Из-за…",
+    "en": "because of…",
+    "examples": [
+      "We stayed home because of the rain.",
+      "The train was late because of the snow."
+    ]
+  },
+  {
+    "id": "even-if",
+    "ru": "Даже если…",
+    "en": "even if…",
+    "examples": [
+      "I'll go for a walk even if it rains.",
+      "Call me even if it gets late."
+    ]
+  },
+  {
+    "id": "eat-out",
+    "ru": "Есть вне дома",
+    "en": "eat out",
+    "examples": [
+      "We eat out on Fridays.",
+      "Do you want to eat out tonight?"
+    ]
+  },
+  {
+    "id": "invite-someone-over",
+    "ru": "Пригласить кого-нибудь к себе",
+    "en": "invite someone over",
+    "examples": [
+      "Let's invite Sam over for dinner.",
+      "She invited me over for coffee."
+    ]
+  },
+  {
+    "id": "throw-away",
+    "ru": "Выбросить",
+    "en": "throw away",
+    "examples": [
+      "Should I throw away this box?",
+      "Don't throw it away."
+    ]
+  },
+  {
+    "id": "take-part-in",
+    "ru": "Принять участие в…",
+    "en": "take part in…",
+    "examples": [
+      "Would you like to take part in the competition?",
+      "We took part in a school play."
+    ]
+  },
+  {
+    "id": "i-dont-mind",
+    "ru": "Я не против…",
+    "en": "I don't mind…",
+    "examples": [
+      "I don't mind waiting.",
+      "I don't mind working in a team."
+    ]
+  },
+  {
+    "id": "id-rather",
+    "ru": "Я бы предпочёл…",
+    "en": "I'd rather…",
+    "examples": [
+      "I'd rather stay at home.",
+      "I'd rather pay by card."
+    ]
+  },
+  {
+    "id": "im-used-to",
+    "ru": "Я привык к…",
+    "en": "I'm used to…",
+    "examples": [
+      "I'm used to working remotely.",
+      "I'm used to hot weather."
+    ]
+  },
+  {
+    "id": "come-up-with",
+    "ru": "Придумать что-либо",
+    "en": "come up with",
+    "examples": [
+      "Can you come up with a better idea?",
+      "She came up with a name for the project."
+    ]
+  },
+  {
+    "id": "at-the-same-time",
+    "ru": "В то же время / одновременно",
+    "en": "at the same time",
+    "examples": [
+      "I was excited and nervous at the same time.",
+      "We can't work on everything at the same time.",
+      "I'd like to save money and make the most of my trip at the same time."
+    ]
+  }
+]

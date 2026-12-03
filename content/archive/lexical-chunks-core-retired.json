@@ -9,15 +9,6 @@
     ]
   },
   {
-    "id": "come-up-with",
-    "ru": "Придумать что-либо",
-    "en": "come up with",
-    "examples": [
-      "Can you come up with a better idea?",
-      "She came up with a name for the project."
-    ]
-  },
-  {
     "id": "get-used-to",
     "ru": "Привыкнуть к чему-либо",
     "en": "get used to",
@@ -222,16 +213,6 @@
       "I'll leave early so that I don't miss the train.",
       "We added tests so that we can catch bugs earlier.",
       "I'm learning English so that I can get in touch with people from other countries."
-    ]
-  },
-  {
-    "id": "at-the-same-time",
-    "ru": "В то же время / одновременно",
-    "en": "at the same time",
-    "examples": [
-      "I was excited and nervous at the same time.",
-      "We can't work on everything at the same time.",
-      "I'd like to save money and make the most of my trip at the same time."
     ]
   },
   {

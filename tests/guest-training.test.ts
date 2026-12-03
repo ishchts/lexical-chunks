@@ -8,6 +8,13 @@ describe('guest training', () => {
     vi.unstubAllGlobals()
   })
 
+  it('bundles unique card IDs and English expressions', () => {
+    const expressions = guestCards.map(({ en }) => en.normalize('NFKC').toLowerCase().trim()
+      .replaceAll('’', "'").replace(/[.!?…]+$/u, '').trim().replace(/\s+/gu, ' '))
+    expect(new Set(guestCards.map(({ id }) => id)).size).toBe(guestCards.length)
+    expect(new Set(expressions).size).toBe(guestCards.length)
+  })
+
   it('trains from the bundled JSON and preserves browser progress without fetching data', async () => {
     const memory = new Map<string, string>()
     vi.stubGlobal('localStorage', {
@@ -20,11 +27,11 @@ describe('guest training', () => {
     vi.setSystemTime(new Date(2026, 0, 1, 12))
 
     const initial = await guestTraining.next()
-    expect(initial.stats).toEqual({ totalCount: 90, newCount: 90, dueCount: 0, reviewedTodayCount: 0 })
+    expect(initial.stats).toEqual({ totalCount: 109, newCount: 109, dueCount: 0, reviewedTodayCount: 0 })
     const id = initial.card!.id
     expect(initial.card!.reviewDelaysMs.again).toBe(10_000)
     const result = await guestTraining.rate(id, 'again')
-    expect(result?.stats).toMatchObject({ newCount: 89, reviewedTodayCount: 1 })
+    expect(result?.stats).toMatchObject({ newCount: 108, reviewedTodayCount: 1 })
     expect(await guestTraining.rate(id, 'good')).toBeNull()
     expect((await guestTraining.practice()).map(card => card.id)).toEqual([id])
 

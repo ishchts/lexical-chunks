@@ -45,39 +45,12 @@
     ]
   },
   {
-    "id": "im-used-to",
-    "ru": "Я привык к…",
-    "en": "I'm used to…",
-    "examples": [
-      "I'm used to working remotely.",
-      "I'm used to hot weather."
-    ]
-  },
-  {
     "id": "the-main-reason-is-that",
     "ru": "Основная причина в том, что…",
     "en": "The main reason is that…",
     "examples": [
       "The main reason is that I want to grow.",
       "The main reason is that I don't have enough time."
-    ]
-  },
-  {
-    "id": "id-rather",
-    "ru": "Я бы предпочёл…",
-    "en": "I'd rather…",
-    "examples": [
-      "I'd rather stay at home.",
-      "I'd rather pay by card."
-    ]
-  },
-  {
-    "id": "i-dont-mind",
-    "ru": "Я не против…",
-    "en": "I don't mind…",
-    "examples": [
-      "I don't mind waiting.",
-      "I don't mind working in a team."
     ]
   }
 ]
